@@ -243,3 +243,5 @@ option.FUNGUS_GLOW=Fungos que brilham
 option.FUNGUS_GLOW.comment=Fogo-fátuo verde e fraco da armilária, do panelo e da flor-de-coco. Só aparece no escuro e não ilumina nada em volta.
 option.IO_LAVA_GLOW=Brilho da lava de Io
 option.IO_LAVA_GLOW.comment=Brilho da lava de silicato de Io, mais quente que a lava da Terra: mais amarela, mais clara e brilhando inteira.
+option.ENCELADUS_TRUE_SUN=Encélado: Sol do céu do mod
+option.ENCELADUS_TRUE_SUN.comment=A luz vem do Sol que o mod desenha, que cruza o céu uma vez por dia de Encélado (uns 27 minutos) e fica baixo perto do polo sul; quando ele se põe, é noite. As sombras projetadas só ficam exatas quando esse Sol está perto do sol fixo do jogo. Desligado: Sol parado no fim da manhã.

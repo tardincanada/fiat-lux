@@ -243,3 +243,5 @@ option.FUNGUS_GLOW=Glowing fungi
 option.FUNGUS_GLOW.comment=Faint green foxfire of honey fungus, bitter oyster and coconut flower. Only visible in the dark; it lights nothing around it.
 option.IO_LAVA_GLOW=Io lava glow
 option.IO_LAVA_GLOW.comment=Glow of Io's silicate lava, hotter than Earth's lava: yellower, brighter, and the whole surface glows.
+option.ENCELADUS_TRUE_SUN=Enceladus: Sun follows the mod's sky
+option.ENCELADUS_TRUE_SUN.comment=Sunlight comes from the Sun the mod draws, which crosses the sky once per Enceladus day (about 27 minutes) and stays low near the south pole; it is night when it sets. Cast shadows are only exact when that Sun is near the fixed in-game sun. Off: fixed late-morning Sun.

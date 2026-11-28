@@ -12,6 +12,9 @@ vec3 getLightColor() {
     #if defined DIM_MERCURY && defined MERCURY_AURORA_SUN
     h = sin(radians(mercurySunElev(cameraPosition.x))); // altura do Sol onde a câmera está
     #endif
+    #if defined DIM_ENCELADUS && defined ENCELADUS_TRUE_SUN
+    h = enceladusSunDir().y; // altura do Sol que o mod desenha (o fixed_time não muda)
+    #endif
     #ifdef DIM_MERCURY
     return vec3(1.0, 0.99, 0.97) * SUN_BRIGHTNESS * MERCURY_SUN * smoothstep(-0.01, 0.02, h);
     #endif
@@ -190,6 +193,22 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
         vec3 sunC = vec3(1.0, 0.99, 0.97) * SUN_BRIGHTNESS * MERCURY_SUN * smoothstep(-0.01, 0.02, e);
         shadowOut = sh;
         direct = sunC * nl * sh;
+    }
+    #endif
+    #if defined DIM_ENCELADUS && defined ENCELADUS_TRUE_SUN
+    {
+        // Encélado: a luz vem do Sol que o mod desenha (tempo do dia + latitude). O mapa de sombras
+        // do Iris é o do Sol parado do fixed_time; ele só vale quando o Sol de verdade está perto dessa
+        // direção. Longe dela, a sombra vira a luz do céu do Minecraft (aberto = sol, coberto = sombra).
+        vec3 sW = enceladusSunDir();
+        vec3 Le = mat3(gbufferModelView) * sW;
+        float nl = (mat == MAT_FOLIAGE) ? 0.6 : max(dot(viewNormal, Le), 0.0);
+        float agree = smoothstep(0.88, 0.97, dot(sW, normalize(mat3(gbufferModelViewInverse) * L)));
+        vec3 fb = vec3(smoothstep(0.75, 0.95, lm.y));
+        vec3 sh = fb;
+        if (agree > 0.0 && nl > 0.0) sh = mix(fb, getShadow(feet, worldN, lm.y) * smoothstep(0.0, 0.25, lm.y), agree);
+        shadowOut = sh;
+        direct = getLightColor() * nl * sh;
     }
     #endif
     // hemisfério: faces para cima recebem o céu todo; para baixo, só luz rebatida do chão

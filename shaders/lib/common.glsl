@@ -200,7 +200,7 @@ vec3 planetShineDir() { return vec3(0.0, 0.766, -0.643); }
 // Saturno (Elementar 3.73.1): a altura no céu depende da latitude, que vem de Z: chegada (Z 0) a 40° sul,
 // polo sul em Z 590, equador ~470 blocos ao norte da chegada. Altura = 90° - |latitude|, do lado do equador.
 vec3 planetShineDir() {
-    float lat = clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0);
+    float lat = clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0); // = enceladusLat()
     float e = radians(90.0 - abs(lat));
     return vec3(0.0, sin(e), lat < 0.0 ? -cos(e) : cos(e));
 }
@@ -217,6 +217,21 @@ vec3 planetShineDir() { return normalize(MOON_EARTH_DIR); }
 // cores do céu do mod (client/SaturnianSky.java), sRGB 0..1: névoa laranja de tolinas
 #define TITAN_HORIZON vec3(0.66, 0.46, 0.23)
 #define TITAN_ZENITH  vec3(0.43, 0.27, 0.12)
+
+// Sol de Encélado (Elementar 3.74.2, Saturnian.enceladusClock): anda pelo tempo do dia, não pelo
+// fixed_time da dimensão. Dia de 32880 ticks; h = 0 é o meio-dia local (Sol atrás de Saturno).
+// Direção no mundo (x leste, y cima, z sul): (-sin h, cos φ cos h, sin φ cos h), φ = latitude.
+#ifdef DIM_ENCELADUS
+uniform int worldTime;
+uniform int worldDay;
+float enceladusLat() { return clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0); }
+vec3 enceladusSunDir() {
+    float t = float(worldDay - (worldDay / 137) * 137) * 24000.0 + float(worldTime);
+    float h = 6.2831853 * mod(t, 32880.0) / 32880.0;
+    float phi = radians(enceladusLat());
+    return vec3(-sin(h), cos(phi) * cos(h), sin(phi) * cos(h));
+}
+#endif
 
 // ---------- Mercúrio (DIM_MERCURY) ----------
 // O dia em Mercúrio dura 176 dias da Terra: a linha da aurora anda pelo chão, em x = -tempo / 1200
