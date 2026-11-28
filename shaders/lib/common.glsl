@@ -15,12 +15,18 @@ uniform vec3 cameraPosition;
 uniform vec3 skyColor;
 uniform vec3 fogColor;
 uniform float frameTimeCounter;
+#if defined DIM_MOON || defined DIM_MARS || defined DIM_VENUS
+// a Lua, Marte e Vênus não têm chuva: o Minecraft copia a chuva do mundo normal, então o shader ignora
+const float rainStrength = 0.0;
+const float thunderStrength = 0.0;
+#else
 uniform float rainStrength;
+uniform float thunderStrength;
+#endif
 uniform float viewWidth;
 uniform float viewHeight;
 uniform float far;
 uniform int frameCounter;
-uniform float thunderStrength;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 // uniforms de bioma (shaders.properties)
@@ -54,7 +60,14 @@ uniform float waterMud;      // selva/savana/badlands -> D4
 #define ID_TALL_LOW    10007   // planta de dois blocos, metade de baixo
 #define ID_TALL_HIGH   10008   // planta de dois blocos, metade de cima
 #define ID_ICE         10009   // gelo translúcido (gbuffers_water)
-bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH); }
+#define ID_TITAN_METHANE 10011 // mares de metano de Titã (líquido parecido com água, cor de chá)
+#define ID_TITAN_ETHANE  10012 // mares de etano de Titã (cor de mel)
+#define ID_GLOW_PLANT  10013   // fungo em cruz com pontinhos de brilho fraco (armilária, flor-de-coco)
+#define ID_GLOW_SOLID  10014   // fungo sólido com brilho fraco (panelo)
+#define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
+bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
+// líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
+bool isWaterId(int id) { return (id >= ID_WATER && id <= ID_BRINE) || id == ID_TITAN_METHANE || id == ID_TITAN_ETHANE; }
 // 10100..10199: radioativo; dezena = brilho no ar (0-9), unidade = brilho na água (0-9)
 #define ID_RADIOACTIVE 10100
 // 10200..10299: fontes de luz com cor própria (ver lightSourceColor)
@@ -85,21 +98,23 @@ int idToMaterial(int id) {
     if (id >= ID_LIGHT_FIRST && id <= ID_LIGHT_LAST) return MAT_EMISSIVE;
     if (id >= 10100 && id < 10200) return MAT_RADIOACTIVE;
     if (isFoliageId(id))      return MAT_FOLIAGE;
-    if (id >= ID_WATER && id <= ID_BRINE) return MAT_WATER;
+    if (isWaterId(id))        return MAT_WATER;
     return MAT_DEFAULT;
 }
 
-// classe do líquido: 0 doce, 1 salgada, 2 salmoura.
+// classe do líquido: 0 doce, 1 salgada, 2 salmoura, 3 metano de Titã, 4 etano de Titã.
 // Vai junto com a luz do céu em colortex4.b; a máscara (.a) fica sempre 1.0,
 // porque o gbuffers_water mistura (blend) pelo alfa e um alfa < 1 corrompia os dados.
 float waterClassFromId(int id) {
     if (id == ID_SALT_WATER) return 1.0;
     if (id == ID_BRINE)      return 2.0;
+    if (id == ID_TITAN_METHANE) return 3.0;
+    if (id == ID_TITAN_ETHANE)  return 4.0;
     return 0.0;
 }
-float packWaterB(float cls, float skyl) { return (cls + clamp(skyl, 0.0, 1.0) * 0.95) / 3.0; }
+float packWaterB(float cls, float skyl) { return (cls + clamp(skyl, 0.0, 1.0) * 0.95) / 5.0; }
 void unpackWaterB(float b, out float cls, out float skyl) {
-    float v = b * 3.0;
+    float v = b * 5.0;
     cls = floor(v + 0.001);
     skyl = clamp((v - cls) / 0.95, 0.0, 1.0);
 }
@@ -160,11 +175,85 @@ float cloudTop() { return cloudLayerHeights().z; }
 
 // 1 quando a câmera está acima da camada de nuvens mais alta
 float aboveClouds() {
-    #ifdef CLEAR_ABOVE_CLOUDS
+    #if defined CLEAR_ABOVE_CLOUDS && !defined DIM_MOON && !defined DIM_MARS && !defined DIM_VENUS && !defined DIM_TITAN
     float top = cloudTop();
     return smoothstep(top, top + 24.0, cameraPosition.y);
     #else
     return 0.0;
+    #endif
+}
+
+// ---------- Lua (DIM_MOON) ----------
+// direção da Terra no céu da Lua (espaço do mundo): para o norte (-Z) e ~55° para cima (P7 do mod)
+#define MOON_EARTH_DIR vec3(0.0, 0.82, -0.57)
+
+// ---------- Luas de Júpiter (DIM_JUPITER_MOON) e Encélado (DIM_ENCELADUS) ----------
+// Sem ar, como a Lua (DIM_MOON também vem definido). O planeta fica parado no céu e devolve um pouco
+// de luz do Sol: alaranjada (Júpiter) ou amarelada (Saturno). Força pelo tamanho no céu e pela
+// distância ao Sol; PLANET_SIZE_K vem de tools/gen_dims.py (Io 1, Europa 0,4, Ganimedes 0,18, Calisto 0,045).
+#ifdef DIM_JUPITER_MOON
+// Júpiter: ao norte (-Z), 50° acima do horizonte (client/JovianSky.java do mod)
+vec3 planetShineDir() { return vec3(0.0, 0.766, -0.643); }
+#define PLANET_SHINE_COLOR vec3(1.0, 0.72, 0.45)
+#define PLANET_SHINE_K (0.03 * PLANET_SIZE_K * JUPITER_SHINE)
+#elif defined DIM_ENCELADUS
+// Saturno (Elementar 3.73.1): a altura no céu depende da latitude, que vem de Z: chegada (Z 0) a 40° sul,
+// polo sul em Z 590, equador ~470 blocos ao norte da chegada. Altura = 90° - |latitude|, do lado do equador.
+vec3 planetShineDir() {
+    float lat = clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0);
+    float e = radians(90.0 - abs(lat));
+    return vec3(0.0, sin(e), lat < 0.0 ? -cos(e) : cos(e));
+}
+#define PLANET_SHINE_COLOR vec3(1.0, 0.90, 0.65)
+#define PLANET_SHINE_K (0.02 * SATURN_SHINE)
+#else
+// a Terra vista da Lua
+vec3 planetShineDir() { return normalize(MOON_EARTH_DIR); }
+#define PLANET_SHINE_COLOR vec3(0.30, 0.45, 1.0)
+#define PLANET_SHINE_K (0.012 * MOON_EARTHSHINE)
+#endif
+
+// ---------- Titã (DIM_TITAN) ----------
+// cores do céu do mod (client/SaturnianSky.java), sRGB 0..1: névoa laranja de tolinas
+#define TITAN_HORIZON vec3(0.66, 0.46, 0.23)
+#define TITAN_ZENITH  vec3(0.43, 0.27, 0.12)
+
+// ---------- Mercúrio (DIM_MERCURY) ----------
+// O dia em Mercúrio dura 176 dias da Terra: a linha da aurora anda pelo chão, em x = -tempo / 1200
+// (1 bloco para o oeste por minuto). O Sol sobe 0,6° por bloco para o leste da linha, a pino a
+// 150 blocos, e fica abaixo do horizonte a oeste dela (client/InnerSky.java do mod).
+#ifdef DIM_MERCURY
+uniform int worldTime;
+uniform int worldDay;
+float mercuryLineX() { return -(float(worldDay) * 20.0 + float(worldTime) / 1200.0); }
+// altura do Sol em graus num ponto x do mundo
+float mercurySunElev(float x) { return clamp((x - mercuryLineX()) * 0.6, -90.0, 90.0); }
+// direção do Sol (espaço do mundo): nasce no leste (+X) e passa pelo zênite
+vec3 mercurySunDir(float x) { float e = radians(mercurySunElev(x)); return vec3(cos(e), sin(e), 0.0); }
+#endif
+
+// ---------- Vênus (DIM_VENUS) ----------
+#define VENUS_SKY vec3(0.910, 0.851, 0.627)  // #E8D9A0, céu do bioma
+#define VENUS_FOG vec3(0.929, 0.863, 0.651)  // #EDDCA6, névoa
+#define ID_VENUS_CLOUD 10010                 // periodic_elements:venus_cloud
+
+// ---------- Marte (DIM_MARS) ----------
+// cores do céu do mod (client/MarsSky.java), sRGB 0..1
+#define MARS_HORIZON vec3(0.86, 0.72, 0.56)
+#define MARS_ZENITH  vec3(0.64, 0.47, 0.34)
+#define MARS_BLUE    vec3(0.42, 0.60, 0.86)  // brilho azul em volta do sol, forte no pôr do sol
+#define MARS_DUST    vec3(0.58, 0.40, 0.27)  // tempestade de poeira
+// Força da tempestade de poeira (0..1), lida da cor da névoa que o mod manda: ela vai do caramelo
+// do horizonte (azul/vermelho = 0,65) ao marrom da poeira (0,47). A razão não muda quando a névoa
+// escurece à noite; bem no escuro ela fica incerta, então pesa menos.
+float marsStorm() {
+    #ifndef MARS_STORMS
+    return 0.0;
+    #else
+    vec3 f = fogColor;
+    float ratio = f.b / max(f.r, 1e-3);
+    float s = clamp((0.651 - ratio) / (0.651 - 0.466), 0.0, 1.0);
+    return smoothstep(0.1, 0.9, s) * smoothstep(0.01, 0.06, f.r);
     #endif
 }
 
@@ -205,6 +294,10 @@ vec4 lightSourceColor(int id) {
     if (id == 10216) return vec4(0.314, 0.667, 1.00, 0.0); // cherenkov: azul Cherenkov
     if (id == 10217) return vec4(1.00, 0.804, 0.275, 0.0); // cleanroom_yellow: sala limpa
     if (id == 10218) return vec4(1.00, 0.725, 0.353, 0.0); // indicator_lamp: luzes de painel
+    if (id == 10219) return vec4(1.00, 0.510, 0.902, 0.0); // fusion_plasma: plasma do Tokamak (Balmer, rosa-violeta)
+    if (id == 10220) return vec4(0.471, 1.00, 0.706, 0.0); // shield_aurora: escudo magnético (verde de aurora)
+    if (id == 10221) return vec4(0.925, 0.925, 1.00, 0.0); // annihilation: reator de aniquilação (branco-azulado)
+    if (id == 10222) return vec4(1.00, 0.839, 0.471, 0.0); // silicate_lava: lava de Io (255, 214, 120)
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }
@@ -224,6 +317,13 @@ int idFromVoxelCode(uint c) { return c >= 3u ? ID_LIGHT_FIRST + int(c) - 3 : ID_
 
 // ---------- transparência por pontilhado (o TAA mistura os pontos numa transparência lisa) ----------
 #define ID_SLIME 10300 // entity.properties
+#define ID_METEOR 10301 // periodic_elements:meteor
+#define ID_ROCKET 10302 // periodic_elements:rocket
+#define ID_FUSION_PLASMA 10219
+#define ID_SHIELD_AURORA 10220
+#define ID_ANNIHILATION  10221
+#define ID_WHITE_HOT     10212
+#define ID_FURNACE_GLOW  10211
 float ditherNoise(vec2 frag) {
     #if AA_MODE == 2
     frag += 5.588238 * float(frameCounter % 64);   // muda a cada quadro: o TAA tira a média
@@ -255,7 +355,7 @@ vec4 taaJitter(vec4 p) {
 // (topo da textura, v < mc_midTexCoord.v); plantas altas emendam as duas metades em 0,5.
 float windAmount(int id, bool topVertex) {
     if (id == ID_LEAVES)    return 0.55;
-    if (id == ID_PLANT)     return topVertex ? 1.0 : 0.0;
+    if (id == ID_PLANT || id == ID_GLOW_PLANT) return topVertex ? 1.0 : 0.0;
     if (id == ID_TALL_LOW)  return topVertex ? 0.5 : 0.0;
     if (id == ID_TALL_HIGH) return topVertex ? 1.0 : 0.5;
     return 0.0;

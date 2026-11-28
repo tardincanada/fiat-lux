@@ -96,8 +96,17 @@ void freshWater(out vec3 a, out vec3 s) {
     a = mix(a, D4_A, waterMud);     s = mix(s, D4_S, waterMud);
 }
 
+// Mares de Titã (P18 do mod): metano cor de chá escuro (0x5C3E22) e etano cor de mel (0x8A6A34).
+// O azul some logo; o que se espalha é marrom-alaranjado. Valem em qualquer tipo de água.
+#define METHANE_A vec3(0.28, 0.50, 1.00)
+#define METHANE_S vec3(0.11, 0.055, 0.018)
+#define ETHANE_A  vec3(0.12, 0.24, 0.65)
+#define ETHANE_S  vec3(0.30, 0.17, 0.05)
+
 // a = absorção, s = cor espalhada (o que aparece no lugar do fundo, quando é fundo demais)
 void waterOptics(float cls, out vec3 a, out vec3 s) {
+    if (cls > 3.5) { a = ETHANE_A; s = ETHANE_S; return; }
+    if (cls > 2.5) { a = METHANE_A; s = METHANE_S; return; }
     #if WATER_TYPE == 1
     a = vec3(0.45, 0.065, 0.020); s = vec3(0.00, 0.10, 0.22);
     #elif WATER_TYPE == 2
@@ -115,12 +124,29 @@ void waterOptics(float cls, out vec3 a, out vec3 s) {
 
 // câmera submersa: o shader não sabe em qual líquido está; usa o bioma (mar/praia = salgada)
 void waterOpticsEye(out vec3 a, out vec3 s) {
+    #ifdef DIM_TITAN
+    // Titã: metano ao norte (Z negativo), etano ao sul; névoa marrom-escura em vez de azul
+    if (cameraPosition.z < 0.0) { a = METHANE_A; s = METHANE_S * 0.6; }
+    else                        { a = ETHANE_A;  s = ETHANE_S * 0.6; }
+    return;
+    #endif
     #if WATER_TYPE == 5
     vec3 fa, fs, sa, ss;
     freshWater(fa, fs); saltWater(sa, ss);
     a = mix(fa, sa, waterSea); s = mix(fs, ss, waterSea);
     #else
     waterOptics(0.0, a, s);
+    #endif
+}
+
+// Quanto da luz de fora chega ao líquido, pela luz do céu no lugar (0..1). Na Terra fica sempre um
+// pouco (0,2), para cavernas alagadas não ficarem pretas. Sem ar (Lua, luas de Júpiter, Encélado),
+// embaixo do gelo não chega nada: o oceano de Europa a 30 blocos sob o gelo fica escuro.
+float waterLightK(float skyl) {
+    #ifdef DIM_MOON
+    return skyl * skyl;
+    #else
+    return 0.2 + 0.8 * skyl;
     #endif
 }
 

@@ -193,3 +193,53 @@ option.RAIN_SKY_DIM=Rain sky and fog brightness
 option.RAIN_SKY_DIM.comment=How bright the sky and the distance fog are in rain, so far hills do not look whiter than the clouds. 1 = old look. Ambient light is not changed.
 option.ICE_TEXTURE=Ice surface texture
 option.ICE_TEXTURE.comment=Subtle frost and cracks on ice, seen in its reflection and sun glint. 0 = smooth ice.
+screen.ELEMENTAR=Elementar
+screen.ELEMENTAR.comment=Glow of Elementar machines, entities, fungi and Io lava; the Moon, Mercury, Jupiter's moons and Enceladus (no air), Mars (thin dusty air), Venus (dense air above the clouds) and Titan (orange haze).
+option.PLASMA_GLOW=Fusion plasma glow
+option.PLASMA_GLOW.comment=How much the pink-violet plasma in a lit Tokamak ring glows. The plasma also lights its surroundings pink with Coloured light on.
+option.METEOR_GLOW=Meteor glow
+option.METEOR_GLOW.comment=Meteors streaking across the night sky glow yellowish white.
+option.ROCKET_GLOW=Rocket flame glow
+option.ROCKET_GLOW.comment=Flame-coloured (orange and yellow) parts of a flying rocket glow. The paint does not.
+option.MOON_SUN_BOOST=Moon: sunlight
+option.MOON_SUN_BOOST.comment=On the Moon there is no air: the Sun is stronger and whiter than on Earth.
+option.MOON_SHADOW_FILL=Moon: shadow fill
+option.MOON_SHADOW_FILL.comment=Light that reaches shadows on the Moon, bounced from the ground around. 1 = almost black, as in the Apollo photos.
+option.MOON_EARTHSHINE=Moon: earthshine
+option.MOON_EARTHSHINE.comment=Faint bluish light from the Earth hanging in the northern sky. Only noticeable in shadows.
+option.MARS_SUN=Mars: sunlight
+option.MARS_SUN.comment=Sunlight on Mars compared with Earth. Mars gets 43% of Earth's light; the default is a bit brighter so the game is not too dark.
+option.MARS_FOG_DISTANCE=Mars: haze distance
+option.MARS_FOG_DISTANCE.comment=Where the butterscotch dust haze starts. Higher = farther.
+option.MARS_STORMS=Mars: dust storms
+option.MARS_STORMS.comment=During Elementar's dust storms the haze turns brown and thick and the Sun almost disappears. The shader follows the fog colour the mod sends.
+option.EXOTIC_GLOW=Shield and annihilation glow
+option.EXOTIC_GLOW.comment=How much the green centre of the Magnetic Shield (with a slow pulse) and the lit Annihilation Reactor glow.
+option.MERCURY_SUN=Mercury: sunlight
+option.MERCURY_SUN.comment=Sunlight on Mercury compared with Earth. It is 6.7 times stronger there; the default is lower so the picture is not blown out.
+option.MERCURY_AURORA_SUN=Mercury: Sun follows the dawn line
+option.MERCURY_AURORA_SUN.comment=Sunlight comes from the Sun the mod draws: low and grazing near the dawn line, overhead on the day side, none on the night side. Cast shadows are only exact near the dawn line. Off: fixed 7 a.m. Sun.
+option.VENUS_SUN=Venus: sunlight
+option.VENUS_SUN.comment=Sunlight above the clouds of Venus compared with Earth (1.9 times there, spread by the haze).
+option.VENUS_HAZE=Venus: haze
+option.VENUS_HAZE.comment=Light yellowish haze in the dense air of Venus.
+option.VENUS_CLOUD_GLOW=Venus: light from the clouds
+option.VENUS_CLOUD_GLOW.comment=Yellowish sunlight reflected up from the cloud deck, lighting the underside of the deck and objects.
+option.JUPITER_SUN=Jupiter's moons: sunlight
+option.JUPITER_SUN.comment=Sunlight on Io, Europa, Ganymede and Callisto compared with Earth. Jupiter is 5 times farther from the Sun (1/27 of the light); the default is brighter so the game stays playable.
+option.JUPITER_SHINE=Jupiter's moons: light from Jupiter
+option.JUPITER_SHINE.comment=Faint orange light from Jupiter, fixed in the northern sky. Strong on Io, where Jupiter looks huge, and almost none on Callisto. Only noticeable in shadows.
+option.ENCELADUS_SUN=Enceladus: sunlight
+option.ENCELADUS_SUN.comment=Sunlight on Enceladus compared with Earth. Saturn is 9.5 times farther from the Sun (1/91 of the light). The ice is very white, so a low value keeps it from looking blown out.
+option.SATURN_SHINE=Enceladus: light from Saturn
+option.SATURN_SHINE.comment=Faint yellowish light from Saturn. Its height in the sky follows the latitude, as in the mod: high near the equator, on the horizon at the tiger stripes.
+option.TITAN_SUN=Titan: direct sunlight
+option.TITAN_SUN.comment=How much direct sunlight gets through Titan's orange haze. Most light there is diffuse, so shadows are very soft. Methane rain hides the Sun.
+option.TITAN_AMBIENT=Titan: haze light
+option.TITAN_AMBIENT.comment=Diffuse orange light coming from the haze on all sides.
+option.TITAN_HAZE=Titan: haze density
+option.TITAN_HAZE.comment=Thickness of Titan's orange tholin haze. Higher = the horizon is closer. Rain makes it thicker.
+option.FUNGUS_GLOW=Glowing fungi
+option.FUNGUS_GLOW.comment=Faint green foxfire of honey fungus, bitter oyster and coconut flower. Only visible in the dark; it lights nothing around it.
+option.IO_LAVA_GLOW=Io lava glow
+option.IO_LAVA_GLOW.comment=Glow of Io's silicate lava, hotter than Earth's lava: yellower, brighter, and the whole surface glows.

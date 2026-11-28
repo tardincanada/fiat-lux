@@ -193,3 +193,53 @@ option.RAIN_SKY_DIM=Brilho do céu e da névoa na chuva
 option.RAIN_SKY_DIM.comment=Quão claros ficam o céu e a névoa de distância na chuva, para os morros ao longe não ficarem mais brancos que as nuvens. 1 = como antes. A luz ambiente não muda.
 option.ICE_TEXTURE=Textura da superfície do gelo
 option.ICE_TEXTURE.comment=Geada e rachaduras sutis no gelo, que aparecem no reflexo e no brilho do sol. 0 = gelo liso.
+screen.ELEMENTAR=Elementar
+screen.ELEMENTAR.comment=Brilho de máquinas, entidades, fungos e da lava de Io do Elementar; a Lua, Mercúrio, as luas de Júpiter e Encélado (sem ar), Marte (ar fino e empoeirado), Vênus (ar denso acima das nuvens) e Titã (névoa laranja).
+option.PLASMA_GLOW=Brilho do plasma de fusão
+option.PLASMA_GLOW.comment=Quanto brilha o plasma rosa-violeta no anel aceso do Tokamak. Com a luz colorida ligada, o plasma também ilumina o lugar de rosa.
+option.METEOR_GLOW=Brilho do meteoro
+option.METEOR_GLOW.comment=Os meteoros que riscam o céu à noite brilham em branco-amarelado.
+option.ROCKET_GLOW=Brilho da chama do foguete
+option.ROCKET_GLOW.comment=As partes de cor de chama (laranja e amarelo) do foguete em voo brilham. A pintura não.
+option.MOON_SUN_BOOST=Lua: luz do Sol
+option.MOON_SUN_BOOST.comment=Na Lua não há ar: o Sol é mais forte e mais branco que na Terra.
+option.MOON_SHADOW_FILL=Lua: luz nas sombras
+option.MOON_SHADOW_FILL.comment=Luz que chega às sombras na Lua, rebatida pelo chão em volta. 1 = quase pretas, como nas fotos da Apollo.
+option.MOON_EARTHSHINE=Lua: luar da Terra
+option.MOON_EARTHSHINE.comment=Luz azulada fraca da Terra parada no céu do norte. Só se nota nas sombras.
+option.MARS_SUN=Marte: luz do Sol
+option.MARS_SUN.comment=Luz do Sol em Marte em relação à Terra. Marte recebe 43% da luz; o padrão é um pouco mais claro para o jogo não ficar escuro demais.
+option.MARS_FOG_DISTANCE=Marte: distância da névoa
+option.MARS_FOG_DISTANCE.comment=Onde começa a névoa de poeira cor de caramelo. Maior = mais longe.
+option.MARS_STORMS=Marte: tempestades de poeira
+option.MARS_STORMS.comment=Nas tempestades de poeira do Elementar a névoa fica marrom e grossa e o Sol quase some. O shader segue a cor da névoa que o mod manda.
+option.EXOTIC_GLOW=Brilho do escudo e da aniquilação
+option.EXOTIC_GLOW.comment=Quanto brilham o centro verde do Escudo Magnético (com um pulso lento) e o Reator de Aniquilação aceso.
+option.MERCURY_SUN=Mercúrio: luz do Sol
+option.MERCURY_SUN.comment=Luz do Sol em Mercúrio em relação à Terra. Lá ela é 6,7 vezes mais forte; o padrão é menor para a imagem não estourar.
+option.MERCURY_AURORA_SUN=Mercúrio: Sol pela linha da aurora
+option.MERCURY_AURORA_SUN.comment=A luz vem do Sol que o mod desenha: baixo e rasante perto da linha da aurora, a pino no lado do dia, nenhuma no lado da noite. As sombras projetadas só são exatas perto da linha. Desligado: Sol fixo das 7h.
+option.VENUS_SUN=Vênus: luz do Sol
+option.VENUS_SUN.comment=Luz do Sol acima das nuvens de Vênus em relação à Terra (lá é 1,9 vez, espalhada pela névoa).
+option.VENUS_HAZE=Vênus: névoa
+option.VENUS_HAZE.comment=Névoa amarelada leve no ar denso de Vênus.
+option.VENUS_CLOUD_GLOW=Vênus: luz das nuvens
+option.VENUS_CLOUD_GLOW.comment=Luz do Sol amarelada refletida pelas nuvens lá embaixo, que ilumina o lado de baixo do deque e dos objetos.
+option.JUPITER_SUN=Luas de Júpiter: luz do Sol
+option.JUPITER_SUN.comment=Luz do Sol em Io, Europa, Ganimedes e Calisto em relação à Terra. Júpiter fica 5 vezes mais longe do Sol (1/27 da luz); o padrão é mais claro para o jogo continuar jogável.
+option.JUPITER_SHINE=Luas de Júpiter: luz de Júpiter
+option.JUPITER_SHINE.comment=Luz alaranjada fraca de Júpiter, parado no céu do norte. Forte em Io, onde Júpiter parece enorme, e quase nada em Calisto. Só se nota nas sombras.
+option.ENCELADUS_SUN=Encélado: luz do Sol
+option.ENCELADUS_SUN.comment=Luz do Sol em Encélado em relação à Terra. Saturno fica 9,5 vezes mais longe do Sol (1/91 da luz). O gelo é muito branco; um valor baixo evita que ele estoure.
+option.SATURN_SHINE=Encélado: luz de Saturno
+option.SATURN_SHINE.comment=Luz amarelada fraca de Saturno. A altura dele no céu segue a latitude, como no mod: alto perto do equador, no horizonte nas listras de tigre.
+option.TITAN_SUN=Titã: luz direta do Sol
+option.TITAN_SUN.comment=Quanto da luz direta do Sol passa pela névoa laranja de Titã. Lá a luz é quase toda difusa, então as sombras são bem macias. A chuva de metano esconde o Sol.
+option.TITAN_AMBIENT=Titã: luz da névoa
+option.TITAN_AMBIENT.comment=Luz laranja difusa que vem da névoa, de todos os lados.
+option.TITAN_HAZE=Titã: densidade da névoa
+option.TITAN_HAZE.comment=Espessura da névoa laranja de tolinas de Titã. Maior = horizonte mais perto. A chuva deixa a névoa mais grossa.
+option.FUNGUS_GLOW=Fungos que brilham
+option.FUNGUS_GLOW.comment=Fogo-fátuo verde e fraco da armilária, do panelo e da flor-de-coco. Só aparece no escuro e não ilumina nada em volta.
+option.IO_LAVA_GLOW=Brilho da lava de Io
+option.IO_LAVA_GLOW.comment=Brilho da lava de silicato de Io, mais quente que a lava da Terra: mais amarela, mais clara e brilhando inteira.

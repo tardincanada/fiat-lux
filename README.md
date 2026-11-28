@@ -22,6 +22,28 @@ Licença MIT (ver `LICENSE`). Créditos de técnicas em `CREDITS.md`.
 - **Chuva e neve realistas** (traços finos, flocos lentos, sem bordas), neblina mais densa na neve.
 - **Folhas e plantas ao vento**, mais fortes na tempestade.
 - **Radiação de Cherenkov** em blocos e itens radioativos do Elementar.
+- **A Lua do Elementar** (`periodic_elements:moon`): sem atmosfera, céu preto com as estrelas, o Sol e a
+  Terra que o mod desenha, sem névoa, nuvens nem chuva, sol branco e forte, sombras quase pretas e um
+  luar azulado fraco vindo da Terra.
+- **Marte do Elementar** (`periodic_elements:mars`): céu cor de caramelo de dia e azul em volta do Sol no pôr do sol
+  (o céu do mod passa direto), névoa de poeira caramelo mais longe que na Terra, sol mais fraco e quente, sombras
+  macias, sem nuvens nem chuva, e tempestades de poeira com névoa marrom e grossa.
+- **Mercúrio do Elementar** (`periodic_elements:mercury`): sem ar como a Lua, sol branco muito forte que segue a
+  linha da aurora do mod (rasante perto dela, a pino no lado do dia, noite do outro lado).
+- **Vênus do Elementar** (`periodic_elements:venus`): céu amarelo-esbranquiçado, névoa amarelada leve, sol forte e
+  difuso, sombras macias, luz amarelada das nuvens vinda de baixo, e as nuvens de ácido (blocos) como vidro fosco,
+  com névoa grossa quando a câmera está dentro delas.
+- **Luas de Júpiter do Elementar** (`io`, `europa`, `ganymede`, `callisto`): sem ar como a Lua, sol fraco e um pouco
+  frio, Júpiter que o mod desenha parado no céu do norte, com uma luz alaranjada fraca (forte em Io, quase nada em
+  Calisto), lagos de lava de Io amarelos e claros, e o oceano de Europa escuro sob o gelo.
+- **Encélado do Elementar** (`periodic_elements:enceladus`): sem ar, sol bem fraco e branco, Saturno no céu com uma
+  luz amarelada que segue a latitude, gelo branco sem estourar, oceano escuro sob o gelo.
+- **Titã do Elementar** (`periodic_elements:titan`): névoa laranja grossa de tolinas no lugar do céu (sem estrelas, sem
+  disco do Sol, sem nuvens), luz difusa e fraca, sombras bem macias, chuva de metano com gotas lentas, e mares de
+  metano (cor de chá) e etano (cor de mel) com ondas e reflexo, marrons por baixo.
+- **Fungos com fogo-fátuo:** armilária, panelo e flor-de-coco têm um fulgor verde fraco no escuro, sem iluminar nada.
+- **Brilho próprio do Elementar:** plasma rosa-violeta do Tokamak, verde de aurora do Escudo Magnético e branco-azulado
+  do Reator de Aniquilação (os três também iluminam o lugar), meteoro em brasa e as partes de cor de chama do foguete.
 - **Anti-aliasing:** FXAA ou TAA. Perfis BAIXO / MÉDIO / ALTO e opções para desligar o que pesa.
 
 ## Instalar
@@ -45,6 +67,12 @@ Ao adicionar blocos ao mod, inclua os IDs novos nesses arquivos.
 - `composite` → água, neblina, nuvens, chuva/neve.  `composite1/2` → bloom.  `composite3` → TAA.
   `composite4` → tonemap.  `final` → FXAA ou nitidez.  `shadowcomp` → espalha a luz colorida.
 - `lib/settings.glsl` → todas as opções.
+- `program/` → corpo dos programas grandes (a raiz e `moon/` só incluem).
+- `moon/`, `mars/`, `mercury/`, `venus/`, `io/`, `europa/`, `ganymede/`, `callisto/`, `enceladus/` e `titan/` → os
+  mesmos programas com `#define DIM_MOON` / `DIM_MARS` / `DIM_MERCURY` (+ `DIM_MOON`) / `DIM_VENUS` /
+  `DIM_JUPITER_MOON` (+ `DIM_MOON`) / `DIM_ENCELADUS` (+ `DIM_MOON`) / `DIM_TITAN`, usados em cada dimensão
+  (`dimension.properties`).
+  Gerada por `python3 tools/gen_dims.py shaders`; rode de novo ao criar um programa novo.
 
 ## Luz colorida
 Cada lâmpada ilumina com sua cor: sódio de baixa pressão (âmbar, apaga as cores), LED (branco frio),

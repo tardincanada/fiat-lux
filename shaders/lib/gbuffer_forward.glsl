@@ -13,6 +13,7 @@ out vec3 viewPos;
 flat out int matId;
 flat out float waterCls;
 flat out float isIce;
+flat out float isCloud;
 #ifdef PROGRAM_WEATHER
 uniform sampler2D gtexture;
 flat out float wRain;
@@ -41,8 +42,10 @@ void main() {
     matId = idToMaterial(int(mc_Entity.x + 0.5));
     waterCls = waterClassFromId(int(mc_Entity.x + 0.5));
     isIce = int(mc_Entity.x + 0.5) == ID_ICE ? 1.0 : 0.0;
+    isCloud = int(mc_Entity.x + 0.5) == ID_VENUS_CLOUD ? 1.0 : 0.0;
     #else
     isIce = 0.0;
+    isCloud = 0.0;
     waterCls = 0.0;
     matId = MAT_DEFAULT;
     #endif
@@ -60,6 +63,7 @@ in vec3 viewPos;
 flat in int matId;
 flat in float waterCls;
 flat in float isIce;
+flat in float isCloud;
 #ifdef PROGRAM_WEATHER
 flat in float wRain;
 #endif
@@ -138,11 +142,17 @@ void main() {
             float h2 = fract(h1 * 157.31 + 0.37);
             float spd = 9.0 * RAIN_SPEED * mix(0.85, 1.15, h2);
             const float PERIOD = 7.0;                                // uma gota a cada 7 blocos por faixa
-            float y = (wpos.y + frameTimeCounter * spd) / PERIOD + h1;
             float len = mix(0.9, 1.6, h2) / PERIOD;                  // 0,9 a 1,6 bloco de traço
+            float wMin = 0.06;
+            #ifdef DIM_TITAN
+            // Titã: gotas de metano maiores (até 1 cm) caem devagar, ~1,6 m/s no ar denso e na
+            // gravidade baixa: traço mais curto e mais grosso
+            spd *= 0.3; len *= 0.45; wMin = 0.10;
+            #endif
+            float y = (wpos.y + frameTimeCounter * spd) / PERIOD + h1;
             float fy = fract(y);
             float along = smoothstep(0.0, len * 0.35, fy) * (1.0 - smoothstep(len * 0.6, len, fy));
-            float w = max(0.06, fwidth(u) * 0.75);                   // no mínimo ~1 pixel
+            float w = max(wMin, fwidth(u) * 0.75);                   // no mínimo ~1 pixel
             float across = 1.0 - smoothstep(w * 0.4, w, abs(fract(u) - 0.5));
             float a = along * across * step(0.25, h1 + 0.5 * h2);    // algumas faixas vazias
             if (a * edge < 0.004) discard;
@@ -230,6 +240,14 @@ void main() {
             #endif
             #ifdef PROGRAM_WATER
             lmat = MAT_DEFAULT;
+            if (isCloud > 0.5) {
+                // nuvem de ácido de Vênus: vidro fosco que espalha a luz (sem direção, sem reflexo),
+                // clara por dentro como névoa; o sol atravessa e a deixa luminosa
+                lmat = MAT_FOLIAGE;
+                color = toLinear(mix(albedo.rgb, VENUS_FOG, 0.35)) * 1.15;
+                // textura do mod com alfa ~115 (95 a 135): leve reforço para ~0,5 de cobertura
+                albedo.a = clamp(albedo.a * 1.1, 0.0, 1.0);
+            }
             #endif
             color = shadeSurface(color, viewPos, n, lmcoord, lmat);
         }

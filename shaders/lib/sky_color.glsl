@@ -8,6 +8,9 @@ vec3 viewToWorldDir(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v
 
 // 0 = céu aberto, 1 = totalmente fechado (chuva ou bioma nublado)
 float overcastAmount() {
+    #if defined DIM_MOON || defined DIM_MARS || defined DIM_VENUS || defined DIM_TITAN
+    return 0.0;
+    #endif
     // acima da camada de nuvens o céu do bioma nublado fica limpo
     return clamp(max(rainStrength, biomeOvercast * OVERCAST_STRENGTH) * (1.0 - aboveClouds()), 0.0, 1.0);
 }
@@ -16,7 +19,7 @@ float overcastAmount() {
 // O céu e a névoa (que tende à cor do céu) escurecem por este fator; a luz ambiente
 // divide por ele e continua igual (a luz da chuva já estava aprovada).
 float rainSkyDim() {
-    #ifdef BIOME_SKY
+    #if defined BIOME_SKY && !defined DIM_TITAN // Titã escurece o próprio céu na chuva (getBiomeSky)
     return mix(1.0, RAIN_SKY_DIM, clamp(rainStrength * (1.0 - aboveClouds()), 0.0, 1.0));
     #else
     return 1.0;
@@ -25,6 +28,63 @@ float rainSkyDim() {
 
 // Cor do céu sem nuvens, em linear
 vec3 getBiomeSky(vec3 viewDir) {
+    #ifdef DIM_MOON
+    return vec3(0.0); // sem atmosfera: o céu é preto mesmo de dia (as estrelas, o Sol e a Terra vêm do mod)
+    #endif
+    #ifdef DIM_TITAN
+    {
+        // Titã: névoa laranja de tolinas esconde o céu (P18). As cores são as da cúpula do mod:
+        // horizonte laranja, zênite marrom, e só uma mancha mais clara e amarelada onde está o Sol.
+        // O mod escurece o céu (0,82); na chuva de metano ele fica mais escuro ainda.
+        vec3 d = viewToWorldDir(viewDir);
+        vec3 sunDir = viewToWorldDir(sunPosition);
+        float up = max(d.y, 0.0);
+        vec3 sky = mix(toLinear(TITAN_HORIZON), toLinear(TITAN_ZENITH), 1.0 - pow(1.0 - up, 2.0));
+        sky = mix(sky, toLinear(TITAN_HORIZON) * 0.8, smoothstep(0.0, -0.3, d.y)); // para baixo: a névoa
+        float sunDot = max(dot(d, sunDir), 0.0);
+        sky += toLinear(vec3(0.85, 0.68, 0.38)) * pow(sunDot, 5.0) * 0.30 * (1.0 - 0.8 * rainStrength);
+        float day = smoothstep(-0.12, 0.05, sunHeight());
+        return mix(vec3(0.0020, 0.0014, 0.0008), sky * 0.82, day) * mix(1.0, 0.7, rainStrength) * SKY_BRIGHTNESS;
+    }
+    #endif
+    #ifdef DIM_VENUS
+    {
+        // Vênus: ar denso e claro, cheio de névoa de enxofre: céu amarelo-esbranquiçado, quase igual
+        // no zênite e no horizonte; o sol fica com um halo largo e o poente puxa para o laranja.
+        vec3 d = viewToWorldDir(viewDir);
+        vec3 sunDir = viewToWorldDir(sunPosition);
+        float h = sunHeight();
+        float up = max(d.y, 0.0);
+        vec3 sky = mix(toLinear(VENUS_FOG) * 1.05, toLinear(VENUS_SKY) * 0.82, pow(up, 0.7));
+        sky = mix(sky, toLinear(VENUS_FOG) * 0.9, smoothstep(0.0, -0.3, d.y)); // para baixo: o topo das nuvens
+        float sunDot = max(dot(d, sunDir), 0.0);
+        sky += vec3(1.0, 0.95, 0.80) * pow(sunDot, 12.0) * 0.6;              // halo largo e difuso
+        float low = (1.0 - smoothstep(0.0, 0.3, h)) * smoothstep(-0.2, 0.0, h);
+        sky *= mix(vec3(1.0), vec3(1.15, 0.75, 0.45), low * (0.4 + 0.6 * pow(sunDot, 2.0)));
+        float day = smoothstep(-0.15, 0.03, h);
+        return mix(vec3(0.004, 0.0035, 0.0025), sky, day) * SKY_BRIGHTNESS;
+    }
+    #endif
+    #ifdef DIM_MARS
+    {
+        // Marte: a poeira fina deixa o dia cor de caramelo e o pôr do sol azul em volta do sol
+        // (as mesmas cores do céu que o mod desenha). Usado pela névoa e pela luz ambiente.
+        vec3 d = viewToWorldDir(viewDir);
+        vec3 sunDir = viewToWorldDir(sunPosition);
+        float h = sunHeight();
+        float up = max(d.y, 0.0);
+        vec3 sky = mix(toLinear(MARS_HORIZON), toLinear(MARS_ZENITH), 1.0 - pow(1.0 - up, 2.5));
+        float sunDot = max(dot(d, sunDir), 0.0);
+        float low = 1.0 - smoothstep(0.05, 0.5, h);        // sol baixo: o azul fica forte e largo
+        float blue = pow(sunDot, mix(24.0, 6.0, low)) * mix(0.25, 1.0, low);
+        sky = mix(sky, toLinear(MARS_BLUE), clamp(blue, 0.0, 1.0));
+        float storm = marsStorm();
+        sky = mix(sky, toLinear(MARS_DUST) * mix(1.0, 0.75, up), storm);
+        // noite: escurece como a névoa do mod; o azul do crepúsculo dura até o sol a ~-6°
+        float day = smoothstep(-0.12, 0.05, h);
+        return mix(vec3(0.0025, 0.002, 0.0018), sky, day) * SKY_BRIGHTNESS;
+    }
+    #endif
     vec3 vanilla = getSkyColor(viewDir);
     #ifndef BIOME_SKY
     return vanilla;
