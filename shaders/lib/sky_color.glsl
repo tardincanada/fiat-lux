@@ -8,7 +8,7 @@ vec3 viewToWorldDir(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v
 
 // 0 = céu aberto, 1 = totalmente fechado (chuva ou bioma nublado)
 float overcastAmount() {
-    #if defined DIM_MOON || defined DIM_MARS || defined DIM_VENUS
+    #if defined DIM_MOON || defined DIM_MARS || defined DIM_VENUS || defined DIM_TITAN
     return 0.0;
     #endif
     // acima da camada de nuvens o céu do bioma nublado fica limpo
@@ -19,7 +19,7 @@ float overcastAmount() {
 // O céu e a névoa (que tende à cor do céu) escurecem por este fator; a luz ambiente
 // divide por ele e continua igual (a luz da chuva já estava aprovada).
 float rainSkyDim() {
-    #ifdef BIOME_SKY
+    #if defined BIOME_SKY && !defined DIM_TITAN // Titã escurece o próprio céu na chuva (getBiomeSky)
     return mix(1.0, RAIN_SKY_DIM, clamp(rainStrength * (1.0 - aboveClouds()), 0.0, 1.0));
     #else
     return 1.0;
@@ -30,6 +30,22 @@ float rainSkyDim() {
 vec3 getBiomeSky(vec3 viewDir) {
     #ifdef DIM_MOON
     return vec3(0.0); // sem atmosfera: o céu é preto mesmo de dia (as estrelas, o Sol e a Terra vêm do mod)
+    #endif
+    #ifdef DIM_TITAN
+    {
+        // Titã: névoa laranja de tolinas esconde o céu (P18). As cores são as da cúpula do mod:
+        // horizonte laranja, zênite marrom, e só uma mancha mais clara e amarelada onde está o Sol.
+        // O mod escurece o céu (0,82); na chuva de metano ele fica mais escuro ainda.
+        vec3 d = viewToWorldDir(viewDir);
+        vec3 sunDir = viewToWorldDir(sunPosition);
+        float up = max(d.y, 0.0);
+        vec3 sky = mix(toLinear(TITAN_HORIZON), toLinear(TITAN_ZENITH), 1.0 - pow(1.0 - up, 2.0));
+        sky = mix(sky, toLinear(TITAN_HORIZON) * 0.8, smoothstep(0.0, -0.3, d.y)); // para baixo: a névoa
+        float sunDot = max(dot(d, sunDir), 0.0);
+        sky += toLinear(vec3(0.85, 0.68, 0.38)) * pow(sunDot, 5.0) * 0.30 * (1.0 - 0.8 * rainStrength);
+        float day = smoothstep(-0.12, 0.05, sunHeight());
+        return mix(vec3(0.0020, 0.0014, 0.0008), sky * 0.82, day) * mix(1.0, 0.7, rainStrength) * SKY_BRIGHTNESS;
+    }
     #endif
     #ifdef DIM_VENUS
     {

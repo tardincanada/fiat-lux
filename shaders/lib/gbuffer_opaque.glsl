@@ -16,7 +16,8 @@ out vec3 normal;
 out vec3 worldPos;
 flat out int matId;
 flat out vec2 cherenkov;
-flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = escudo magnético, 5 = aniquilação
+flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = escudo magnético, 5 = aniquilação,
+                       // 6 = lava de Io, 7 = fungo com brilho fraco
 #ifdef PROGRAM_ENTITIES
 uniform int entityId;
 #endif
@@ -54,6 +55,8 @@ void main() {
     matId = idToMaterial(id);
     cherenkov = cherenkovLevels(id);
     glowKind = id == ID_FUSION_PLASMA ? 1 : (id == ID_SHIELD_AURORA ? 4 : (id == ID_ANNIHILATION ? 5 : 0));
+    if (id == ID_SILICATE_LAVA) glowKind = 6;
+    if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
     if (entityId == ID_ROCKET)  glowKind = 3;
@@ -148,6 +151,20 @@ void main() {
         float flame = smoothstep(0.88, 0.97, albedo.r) * smoothstep(0.5, 0.65, albedo.g) * smoothstep(0.45, 0.7, sat) * step(albedo.b, albedo.g);
         emissive = max(emissive, toLinear(mix(albedo.rgb, lightSourceColor(ID_FURNACE_GLOW).rgb, 0.4)) * flame * EMISSIVE_STRENGTH * ROCKET_GLOW);
     }
+    if (glowKind == 6) {
+        // lava de Io: silicato a ~1600 °C, mais quente que a lava da Terra; brilha inteira, amarela e clara
+        emissive = toLinear(albedo.rgb) * (0.55 + 0.45 * emissiveMask(albedo.rgb)) * EMISSIVE_STRENGTH * IO_LAVA_GLOW;
+    }
+    vec2 lmOut = lmcoord;
+    if (glowKind == 7 && lmcoord.x > 0.95 && lmcoord.y > 0.95) {
+        // Fungos com fogo-fátuo (armilária, panelo, flor-de-coco; P13 a P15 do mod): os pontinhos vêm
+        // numa camada à parte, que o mod desenha emissiva (luz de bloco e de céu no máximo). O bloco tem
+        // luminância 0. Aqui os pontinhos ganham só um fulgor verde fraco, que aparece no escuro e
+        // some na luz do dia; não entram no mapa de luz colorida nem iluminam os vizinhos.
+        // A luz que eles recebem é a do lugar onde a câmera está (o lightmap da camada é falso).
+        emissive = toLinear(albedo.rgb) * FUNGUS_GLOW;
+        lmOut = clamp(vec2(eyeBrightnessSmooth) / 240.0, 0.0, 1.0) * 0.9;
+    }
     vec3 wetGlow = vec3(0.0);
     if (mat == MAT_RADIOACTIVE) {
         // Cherenkov proporcional à radiação: x = intensidade no ar, y = na água (fórmula do mod)
@@ -162,7 +179,7 @@ void main() {
 
     outAlbedo   = vec4(albedo.rgb, coverage);
     outNormal   = vec4(normalize(normal) * 0.5 + 0.5, 1.0);
-    outLight    = vec4(lmcoord, float(mat) / 255.0, 1.0);
+    outLight    = vec4(lmOut, float(mat) / 255.0, 1.0);
     outEmissive = vec4(emissive, coverage);
     outWetGlow  = vec4(wetGlow, coverage);
 }

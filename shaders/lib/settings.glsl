@@ -86,6 +86,19 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define VENUS_HAZE 1.0         // [0.0 0.5 1.0 1.5 2.0]  névoa amarelada no ar de Vênus
 #define VENUS_CLOUD_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  luz amarelada do sol refletida pelas nuvens, vinda de baixo
 
+// ---------- Luas de Júpiter, Encélado e Titã ----------
+#define JUPITER_SUN 0.35       // [0.2 0.3 0.35 0.45 0.6 0.8 1.0]  sol nas luas de Júpiter em relação à Terra (lá é 1/27)
+#define JUPITER_SHINE 1.0      // [0.0 0.5 1.0 2.0 4.0]  luz alaranjada que vem de Júpiter (forte em Io, quase nada em Calisto)
+#define ENCELADUS_SUN 0.3      // [0.2 0.3 0.4 0.6 0.8 1.0]  sol em Encélado em relação à Terra (lá é 1/91)
+#define SATURN_SHINE 1.0       // [0.0 0.5 1.0 2.0 4.0]  luz amarelada que vem de Saturno em Encélado
+#define TITAN_SUN 0.3          // [0.1 0.2 0.3 0.45 0.6]  sol direto em Titã (a névoa deixa passar pouco)
+#define TITAN_AMBIENT 1.0      // [0.6 0.8 1.0 1.25 1.5]  luz difusa da névoa laranja de Titã
+#define TITAN_HAZE 1.0         // [0.5 0.75 1.0 1.5 2.0]  densidade da névoa de Titã (maior = horizonte mais perto)
+
+// ---------- Fungos e lava de Io ----------
+#define FUNGUS_GLOW 0.3        // [0.0 0.1 0.2 0.3 0.5 0.8]  brilho fraco da armilária, do panelo e da flor-de-coco (não ilumina nada)
+#define IO_LAVA_GLOW 1.25      // [0.75 1.0 1.25 1.5 2.0]  brilho da lava de Io (mais amarela e forte que a vanilla)
+
 // ---------- Céu e nuvens por bioma ----------
 #define BIOME_SKY
 #define PROCEDURAL_CLOUDS

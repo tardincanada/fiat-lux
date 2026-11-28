@@ -33,7 +33,7 @@ void main() {
     #endif
     gl_Position = gl_ProjectionMatrix * sView;
     gl_Position.xyz = distortShadow(gl_Position.xyz);
-    isWater = (id >= ID_WATER && id <= ID_BRINE) ? 1 : 0;
+    isWater = isWaterId(id) ? 1 : 0;
     isSlime = (entityId == ID_SLIME) ? 1 : 0;
 
     #ifdef COLORED_LIGHTS_ON

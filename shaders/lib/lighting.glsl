@@ -17,7 +17,21 @@ vec3 getLightColor() {
     #endif
     #ifdef DIM_MOON
     // sol sem atmosfera: branco, sem avermelhar perto do horizonte, e some só quando se põe
-    return vec3(1.0, 0.97, 0.93) * SUN_BRIGHTNESS * MOON_SUN_BOOST * smoothstep(-0.01, 0.02, h);
+    vec3 sunAirless = vec3(1.0, 0.97, 0.93) * MOON_SUN_BOOST;
+    #ifdef DIM_JUPITER_MOON
+    sunAirless = vec3(0.92, 0.96, 1.0) * JUPITER_SUN;  // 5x mais longe do Sol (1/27 da luz): fraco e um pouco frio
+    #elif defined DIM_ENCELADUS
+    sunAirless = vec3(1.0) * ENCELADUS_SUN;            // 9,5x mais longe (1/91 da luz): fraco e branco
+    #endif
+    return sunAirless * SUN_BRIGHTNESS * smoothstep(-0.01, 0.02, h);
+    #endif
+    #ifdef DIM_TITAN
+    {
+        // Titã: a névoa espalha o pouco sol que passa: luz fraca, laranja-amarelada, quase toda
+        // difusa (vem do céu, em getAmbientColor). Na chuva de metano o sol direto some.
+        float dayT = smoothstep(0.0, 0.10, h);
+        return vec3(1.0, 0.80, 0.50) * SUN_BRIGHTNESS * TITAN_SUN * dayT * (1.0 - 0.85 * rainStrength);
+    }
     #endif
     #ifdef DIM_VENUS
     {
@@ -69,6 +83,10 @@ vec3 getAmbientColor() {
     #ifdef DIM_MARS
     // Marte: o céu caramelo é claro, mas o sol é fraco; a poeira dá ~1/3 de luz difusa nas sombras
     a *= 0.45;
+    #endif
+    #ifdef DIM_TITAN
+    // Titã: quase toda a luz é a da névoa laranja, vinda de todos os lados
+    a *= TITAN_AMBIENT;
     #endif
     return a * AMBIENT_STRENGTH;
 }
@@ -184,11 +202,12 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
     vec3 ambient = (getAmbientColor() * mix(0.45, 1.0, skyF) + bounce * (1.0 - skyF))
                  * (lm.y * lm.y * 0.85 + lm.y * 0.15) + vec3(MIN_LIGHT);
     #if defined DIM_MOON && !defined DIM_MERCURY
-    // luar da Terra: luz azulada fraca vinda da Terra parada no céu do norte (só se nota na sombra)
+    // luz do planeta parado no céu (só se nota na sombra): azulada da Terra na Lua, alaranjada de
+    // Júpiter nas luas dele (forte em Io, quase nada em Calisto), amarelada de Saturno em Encélado
     {
         vec3 nW = (mat == MAT_FOLIAGE) ? vec3(0.0, 1.0, 0.0) : worldN;
-        float e = max(dot(nW, normalize(MOON_EARTH_DIR)), 0.0) * 0.8 + 0.2;
-        ambient += vec3(0.30, 0.45, 1.0) * 0.012 * MOON_EARTHSHINE * e * (lm.y * lm.y);
+        float e = max(dot(nW, planetShineDir()), 0.0) * 0.8 + 0.2;
+        ambient += PLANET_SHINE_COLOR * PLANET_SHINE_K * e * (lm.y * lm.y);
     }
     #endif
     float hand = handLight(viewPos);

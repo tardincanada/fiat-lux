@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera a pasta de programas da Lua (shaders/moon/) do Fiat Lux.
+"""Gera as pastas de programas por dimensão do Fiat Lux (shaders/moon/, mars/, io/, titan/...).
 
 Uso: python3 gen_dims.py <pasta shaders>
 
@@ -14,8 +14,12 @@ As outras dimensões continuam usando a raiz.
 """
 import os, sys, glob, shutil
 
+JOVIAN = '#define DIM_MOON\n#define DIM_JUPITER_MOON\n#define PLANET_SIZE_K %s'
+# PLANET_SIZE_K: luz de Júpiter pelo tamanho dele no céu (área do disco: 19° em Io, 12°, 8° e 4° em Calisto)
 DIMS = {'moon': '#define DIM_MOON', 'mars': '#define DIM_MARS',
-        'mercury': '#define DIM_MOON\n#define DIM_MERCURY', 'venus': '#define DIM_VENUS'}
+        'mercury': '#define DIM_MOON\n#define DIM_MERCURY', 'venus': '#define DIM_VENUS',
+        'io': JOVIAN % '1.0', 'europa': JOVIAN % '0.4', 'ganymede': JOVIAN % '0.18', 'callisto': JOVIAN % '0.045',
+        'enceladus': '#define DIM_MOON\n#define DIM_ENCELADUS', 'titan': '#define DIM_TITAN'}
 EXTS = ('.fsh', '.vsh', '.csh', '.gsh')
 
 def main(shaders):

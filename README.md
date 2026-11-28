@@ -33,6 +33,15 @@ Licença MIT (ver `LICENSE`). Créditos de técnicas em `CREDITS.md`.
 - **Vênus do Elementar** (`periodic_elements:venus`): céu amarelo-esbranquiçado, névoa amarelada leve, sol forte e
   difuso, sombras macias, luz amarelada das nuvens vinda de baixo, e as nuvens de ácido (blocos) como vidro fosco,
   com névoa grossa quando a câmera está dentro delas.
+- **Luas de Júpiter do Elementar** (`io`, `europa`, `ganymede`, `callisto`): sem ar como a Lua, sol fraco e um pouco
+  frio, Júpiter que o mod desenha parado no céu do norte, com uma luz alaranjada fraca (forte em Io, quase nada em
+  Calisto), lagos de lava de Io amarelos e claros, e o oceano de Europa escuro sob o gelo.
+- **Encélado do Elementar** (`periodic_elements:enceladus`): sem ar, sol bem fraco e branco, Saturno no céu com uma
+  luz amarelada que segue a latitude, gelo branco sem estourar, oceano escuro sob o gelo.
+- **Titã do Elementar** (`periodic_elements:titan`): névoa laranja grossa de tolinas no lugar do céu (sem estrelas, sem
+  disco do Sol, sem nuvens), luz difusa e fraca, sombras bem macias, chuva de metano com gotas lentas, e mares de
+  metano (cor de chá) e etano (cor de mel) com ondas e reflexo, marrons por baixo.
+- **Fungos com fogo-fátuo:** armilária, panelo e flor-de-coco têm um fulgor verde fraco no escuro, sem iluminar nada.
 - **Brilho próprio do Elementar:** plasma rosa-violeta do Tokamak, verde de aurora do Escudo Magnético e branco-azulado
   do Reator de Aniquilação (os três também iluminam o lugar), meteoro em brasa e as partes de cor de chama do foguete.
 - **Anti-aliasing:** FXAA ou TAA. Perfis BAIXO / MÉDIO / ALTO e opções para desligar o que pesa.
@@ -59,8 +68,10 @@ Ao adicionar blocos ao mod, inclua os IDs novos nesses arquivos.
   `composite4` → tonemap.  `final` → FXAA ou nitidez.  `shadowcomp` → espalha a luz colorida.
 - `lib/settings.glsl` → todas as opções.
 - `program/` → corpo dos programas grandes (a raiz e `moon/` só incluem).
-- `moon/`, `mars/`, `mercury/` e `venus/` → os mesmos programas com `#define DIM_MOON` / `DIM_MARS` /
-  `DIM_MERCURY` (+ `DIM_MOON`) / `DIM_VENUS`, usados em cada dimensão (`dimension.properties`).
+- `moon/`, `mars/`, `mercury/`, `venus/`, `io/`, `europa/`, `ganymede/`, `callisto/`, `enceladus/` e `titan/` → os
+  mesmos programas com `#define DIM_MOON` / `DIM_MARS` / `DIM_MERCURY` (+ `DIM_MOON`) / `DIM_VENUS` /
+  `DIM_JUPITER_MOON` (+ `DIM_MOON`) / `DIM_ENCELADUS` (+ `DIM_MOON`) / `DIM_TITAN`, usados em cada dimensão
+  (`dimension.properties`).
   Gerada por `python3 tools/gen_dims.py shaders`; rode de novo ao criar um programa novo.
 
 ## Luz colorida

@@ -45,7 +45,15 @@ void main() {
     else
         outColor = vec4(getBiomeSky(viewPos), 1.0);
     #endif
-    #else // DIM_MOON / DIM_MARS
+    #elif defined DIM_TITAN
+    // Titã: a névoa esconde o Sol, as estrelas e Saturno. O céu inteiro é a névoa laranja do shader
+    // (getBiomeSky), igual à névoa do chão; o composite repinta o fundo com a mesma cor.
+    #ifdef SKY_TEXTURED
+    outColor = vec4(0.0);
+    #else
+    outColor = vec4(getBiomeSky(viewPos), 1.0);
+    #endif
+    #else // DIM_MOON / DIM_MARS / DIM_TITAN
     #ifdef SKY_TEXTURED
     vec4 c = texture(gtexture, texcoord) * glcolor;   // sol e lua
     // sol e lua somem atrás das nuvens

@@ -142,11 +142,17 @@ void main() {
             float h2 = fract(h1 * 157.31 + 0.37);
             float spd = 9.0 * RAIN_SPEED * mix(0.85, 1.15, h2);
             const float PERIOD = 7.0;                                // uma gota a cada 7 blocos por faixa
-            float y = (wpos.y + frameTimeCounter * spd) / PERIOD + h1;
             float len = mix(0.9, 1.6, h2) / PERIOD;                  // 0,9 a 1,6 bloco de traço
+            float wMin = 0.06;
+            #ifdef DIM_TITAN
+            // Titã: gotas de metano maiores (até 1 cm) caem devagar, ~1,6 m/s no ar denso e na
+            // gravidade baixa: traço mais curto e mais grosso
+            spd *= 0.3; len *= 0.45; wMin = 0.10;
+            #endif
+            float y = (wpos.y + frameTimeCounter * spd) / PERIOD + h1;
             float fy = fract(y);
             float along = smoothstep(0.0, len * 0.35, fy) * (1.0 - smoothstep(len * 0.6, len, fy));
-            float w = max(0.06, fwidth(u) * 0.75);                   // no mínimo ~1 pixel
+            float w = max(wMin, fwidth(u) * 0.75);                   // no mínimo ~1 pixel
             float across = 1.0 - smoothstep(w * 0.4, w, abs(fract(u) - 0.5));
             float a = along * across * step(0.25, h1 + 0.5 * h2);    // algumas faixas vazias
             if (a * edge < 0.004) discard;

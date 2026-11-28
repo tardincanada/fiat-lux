@@ -43,6 +43,9 @@ vec3 getShadow(vec3 feetPos, vec3 worldNormal, float skylight) {
     #ifdef DIM_VENUS
     texel *= 2.5; // ar denso e enevoado: sombras bem macias
     #endif
+    #ifdef DIM_TITAN
+    texel *= 4.0; // a névoa de Titã espalha a luz em todas as direções: sombras muito macias
+    #endif
     vec3 light = vec3(0.0);
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {

@@ -113,7 +113,7 @@ void main() {
         vec3 wa, ws;
         waterOptics(wcls, wa, ws);
         vec3 T = exp(-wa * WATER_ABSORPTION_SCALE * path);
-        vec3 inscatter = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * (0.2 + 0.8 * skyl);
+        vec3 inscatter = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * waterLightK(skyl);
         color = color * T + inscatter * (1.0 - T);
         #endif
 
@@ -170,7 +170,7 @@ void main() {
         vec3 wa, ws;
         waterOpticsEye(wa, ws);
         float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-        vec3 deepC = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * (0.2 + 0.8 * eyeSky);
+        vec3 deepC = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * waterLightK(eyeSky);
         vec3 refl = deepC;
         #ifdef WATER_REFLECTIONS
         refl = traceReflection(viewPos, n, deepC);
@@ -202,7 +202,7 @@ void main() {
         waterOpticsEye(wa, ws);
         vec3 T = exp(-wa * WATER_ABSORPTION_SCALE * d);
         float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-        vec3 inscatter = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * (0.2 + 0.8 * eyeSky);
+        vec3 inscatter = ws * (getAmbientColor() * 0.6 + getLightColor() * 0.25) * waterLightK(eyeSky);
         color = color * T + inscatter * (1.0 - T);
         #else
         float f = 1.0 - exp(-dist * 0.07);
@@ -215,6 +215,12 @@ void main() {
         // Lua: sem ar, sem névoa nem perspectiva atmosférica. Só a borda da distância de
         // renderização some no preto do céu, para os chunks não aparecerem cortados.
         color *= 1.0 - smoothstep(far * 0.93, far, dist);
+        #elif defined DIM_TITAN
+        // Titã: névoa laranja grossa de tolinas (ar de nitrogênio a 1,5 atm). O horizonte some a
+        // umas centenas de blocos; na chuva de metano fecha mais. A cor é a do céu atrás do objeto.
+        float f = 1.0 - exp(-dist * 0.008 * TITAN_HAZE * (1.0 + 0.8 * rainStrength));
+        f = max(f, smoothstep(far * 0.85, far, dist));
+        color = mix(color, getBiomeSky(viewPos), clamp(f, 0.0, 1.0));
         #elif defined DIM_VENUS
         // Vênus: névoa amarelada leve de dia (ar denso, 1 atm), que puxa para a cor do céu
         float f = smoothstep(far * 0.5, far, dist) * 0.85;
@@ -270,6 +276,12 @@ void main() {
         #endif
         #endif // DIM_MOON
     }
+
+    #ifdef DIM_TITAN
+    // Titã: o céu inteiro é a névoa laranja do shader (sem estrelas, sem disco do Sol), a mesma cor
+    // da névoa do chão, para o horizonte não ter emenda
+    if (depth >= 1.0 && isEyeInWater == 0) color = getBiomeSky(viewPos);
+    #endif
 
     // nuvens: na frente do céu e de montanhas mais distantes que elas
     #ifdef PROCEDURAL_CLOUDS
