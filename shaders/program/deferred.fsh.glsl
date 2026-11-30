@@ -42,5 +42,7 @@ void main() {
     vec3 n = normalize(texture(colortex1, texcoord).rgb * 2.0 - 1.0);
     vec3 viewPos = screenToView(texcoord, depth);
 
-    outColor = vec4(shadeSurface(toLinear(albedo), viewPos, n, data.rg, mat) + emissive, 1.0);
+    vec3 lit = isGemMat(mat) ? shadeGem(toLinear(albedo), viewPos, n, data.rg, mat)
+                             : shadeSurface(toLinear(albedo), viewPos, n, data.rg, mat);
+    outColor = vec4(lit + emissive, 1.0);
 }

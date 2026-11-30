@@ -14,6 +14,7 @@ flat out int matId;
 flat out float waterCls;
 flat out float isIce;
 flat out float isCloud;
+flat out float isGemGlass;
 #ifdef PROGRAM_WEATHER
 uniform sampler2D gtexture;
 flat out float wRain;
@@ -43,7 +44,9 @@ void main() {
     waterCls = waterClassFromId(int(mc_Entity.x + 0.5));
     isIce = int(mc_Entity.x + 0.5) == ID_ICE ? 1.0 : 0.0;
     isCloud = int(mc_Entity.x + 0.5) == ID_VENUS_CLOUD ? 1.0 : 0.0;
+    isGemGlass = int(mc_Entity.x + 0.5) == ID_GEM_GLASS ? 1.0 : 0.0;
     #else
+    isGemGlass = 0.0;
     isIce = 0.0;
     isCloud = 0.0;
     waterCls = 0.0;
@@ -64,6 +67,7 @@ flat in int matId;
 flat in float waterCls;
 flat in float isIce;
 flat in float isCloud;
+flat in float isGemGlass;
 #ifdef PROGRAM_WEATHER
 flat in float wRain;
 #endif
@@ -249,6 +253,13 @@ void main() {
                 albedo.a = clamp(albedo.a * 1.1, 0.0, 1.0);
             }
             #endif
+            if (isGemGlass > 0.5) {
+                // bloco de gema translúcido: vidro colorido que cintila (P20). O reflexo é dividido
+                // pelo alfa para não sumir na mistura com o que está atrás.
+                vec3 sG, bG; float mG;
+                vec3 Lg = computeLightingSplit(viewPos, n, lmcoord, MAT_DEFAULT, sG, bG, mG);
+                color = color * (Lg + bG) + gemSpecular(color, viewPos, n, lmcoord, MAT_GEM, sG, bG) / max(albedo.a, 0.35);
+            } else
             color = shadeSurface(color, viewPos, n, lmcoord, lmat);
         }
         #ifdef PROGRAM_WATER
