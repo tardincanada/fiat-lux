@@ -12,6 +12,9 @@ vec3 getLightColor() {
     #if defined DIM_MERCURY && defined MERCURY_AURORA_SUN
     h = sin(radians(mercurySunElev(cameraPosition.x))); // altura do Sol onde a câmera está
     #endif
+    #if defined DIM_ENCELADUS && defined ENCELADUS_TRUE_SUN
+    h = enceladusSunDir().y; // altura do Sol que o mod desenha (o fixed_time não muda)
+    #endif
     #ifdef DIM_MERCURY
     return vec3(1.0, 0.99, 0.97) * SUN_BRIGHTNESS * MERCURY_SUN * smoothstep(-0.01, 0.02, h);
     #endif
@@ -192,6 +195,22 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
         direct = sunC * nl * sh;
     }
     #endif
+    #if defined DIM_ENCELADUS && defined ENCELADUS_TRUE_SUN
+    {
+        // Encélado: a luz vem do Sol que o mod desenha (tempo do dia + latitude). O mapa de sombras
+        // do Iris é o do Sol parado do fixed_time; ele só vale quando o Sol de verdade está perto dessa
+        // direção. Longe dela, a sombra vira a luz do céu do Minecraft (aberto = sol, coberto = sombra).
+        vec3 sW = enceladusSunDir();
+        vec3 Le = mat3(gbufferModelView) * sW;
+        float nl = (mat == MAT_FOLIAGE) ? 0.6 : max(dot(viewNormal, Le), 0.0);
+        float agree = smoothstep(0.88, 0.97, dot(sW, normalize(mat3(gbufferModelViewInverse) * L)));
+        vec3 fb = vec3(smoothstep(0.75, 0.95, lm.y));
+        vec3 sh = fb;
+        if (agree > 0.0 && nl > 0.0) sh = mix(fb, getShadow(feet, worldN, lm.y) * smoothstep(0.0, 0.25, lm.y), agree);
+        shadowOut = sh;
+        direct = getLightColor() * nl * sh;
+    }
+    #endif
     // hemisfério: faces para cima recebem o céu todo; para baixo, só luz rebatida do chão
     float skyF = (mat == MAT_FOLIAGE) ? 0.75 : 0.5 + 0.5 * worldN.y;
     vec3 bounce = getLightColor() * vec3(0.9, 0.85, 0.75) * GROUND_BOUNCE;
@@ -235,6 +254,50 @@ vec3 shadeSurface(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, int mat) 
     vec3 L = computeLightingSplit(viewPos, viewNormal, lm, mat, s, b, m);
     vec3 grey = vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722)));
     return albedo * L + mix(albedo, grey, m) * b;
+}
+
+// ---------- Gemas (P20 do mod): reflexo e cintilação, sem luz própria ----------
+// Só reflete a luz que já chega ao ponto: sol/lua com sombra (s), luz de bloco com cor (b) e o céu
+// (pela luz do céu do lugar). No escuro total a gema fica escura. As facetas são uma por texel
+// (1/16 de bloco), presas ao mundo, cada uma com a normal um pouco torta: ao andar em volta, outras
+// facetas acendem. A luz de bloco não tem direção no lightmap, então a faceta brilha quando aponta
+// para o olho (a tocha costuma estar perto de quem olha).
+float gemHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+vec3 gemSpecular(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, vec3 s, vec3 b) {
+    vec3 V = -normalize(viewPos);
+    vec3 n = normalize(viewNormal);
+    vec3 nW = mat3(gbufferModelViewInverse) * n;
+    vec3 wp = viewToFeet(viewPos) + cameraPosition;
+    float mx = max(albedo.r, max(albedo.g, albedo.b));
+    float mn = min(albedo.r, min(albedo.g, albedo.b));
+    vec3 tint = mix(vec3(1.0), albedo / max(mx, 1e-3), 0.6); // reflexo na cor da gema
+    bool polished = (mat == MAT_POLISHED || mat == MAT_OPAL);
+    float k = 1.0;
+    if (mat == MAT_GEM_ORE)  k = 0.6 * GEM_ORE_SHINE * smoothstep(0.18, 0.45, (mx - mn) / max(mx, 1e-3)); // rocha cinza não brilha
+    if (mat == MAT_GEM_ITEM) k = 0.6;
+    if (polished)            k = 0.5;
+    vec3 cell = floor(wp * 16.0 + nW * 0.02);
+    vec3 hv = vec3(gemHash(cell), gemHash(cell + 17.3), gemHash(cell + 41.1)) - 0.5;
+    vec3 fn = normalize(mat3(gbufferModelView) * normalize(nW + hv * (polished ? 0.12 : 0.7)));
+    vec3 H = normalize(normalize(shadowLightPosition) + V);
+    vec3 spec = getLightColor() * s * pow(max(dot(fn, H), 0.0), polished ? 120.0 : 400.0) * (polished ? 1.5 : 6.0);
+    spec += b * pow(max(dot(fn, V), 0.0), polished ? 24.0 : 60.0) * (polished ? 0.6 : 2.5);
+    float F = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    spec += getBiomeSky(reflect(-V, n)) * F * lm.y * lm.y * 0.5;
+    if (mat == MAT_OPAL) {
+        // opalescência: o jogo de cores muda com o ângulo e com o lugar, sempre com a luz que chega
+        vec3 play = 0.5 + 0.5 * cos(6.2832 * (dot(V, fn) * 1.5 + gemHash(floor(wp * 4.0)) + vec3(0.0, 0.33, 0.67)));
+        tint = mix(tint, play, 0.7);
+        spec += albedo * (getAmbientColor() * lm.y * lm.y + b + getLightColor() * s * max(dot(n, normalize(shadowLightPosition)), 0.0)) * play * 0.15;
+    }
+    return spec * tint * k * GEM_SPARKLE;
+}
+
+vec3 shadeGem(vec3 albedo, vec3 viewPos, vec3 viewNormal, vec2 lm, int mat) {
+    vec3 s, b; float m;
+    vec3 L = computeLightingSplit(viewPos, viewNormal, lm, MAT_DEFAULT, s, b, m);
+    vec3 grey = vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722)));
+    return albedo * L + mix(albedo, grey, m) * b + gemSpecular(albedo, viewPos, viewNormal, lm, mat, s, b);
 }
 
 vec3 computeLighting(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat) {

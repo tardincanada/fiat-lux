@@ -41,6 +41,9 @@ Licença MIT (ver `LICENSE`). Créditos de técnicas em `CREDITS.md`.
 - **Titã do Elementar** (`periodic_elements:titan`): névoa laranja grossa de tolinas no lugar do céu (sem estrelas, sem
   disco do Sol, sem nuvens), luz difusa e fraca, sombras bem macias, chuva de metano com gotas lentas, e mares de
   metano (cor de chá) e etano (cor de mel) com ondas e reflexo, marrons por baixo.
+- **Gemas do Elementar:** drusas e blocos de gema translúcidos refletem e cintilam na cor da gema, blocos opacos com
+  brilho de pedra polida, opala e pedra-da-lua com jogo de cores, minérios com reflexo só nos pixels da gema. Sem luz
+  própria: no escuro total ficam escuras.
 - **Fungos com fogo-fátuo:** armilária, panelo e flor-de-coco têm um fulgor verde fraco no escuro, sem iluminar nada.
 - **Brilho próprio do Elementar:** plasma rosa-violeta do Tokamak, verde de aurora do Escudo Magnético e branco-azulado
   do Reator de Aniquilação (os três também iluminam o lugar), meteoro em brasa e as partes de cor de chama do foguete.

@@ -11,9 +11,10 @@
 - Elementar's life support panel lights up like other machine indicator lamps.
 - Jupiter's moons (Elementar 3.72: Io, Europa, Ganymede, Callisto): airless like the Moon, with a weak, slightly cool Sun (Jupiter is 5 times farther from the Sun), Jupiter drawn by the mod in the northern sky and a faint orange light from it (strong on Io, almost none on Callisto). Europa's ocean under the ice is dark: no sunlight 30 blocks down.
 - Io lava (new light kind `silicate_lava`): yellower and brighter than vanilla lava, the whole surface glows, and it lights its surroundings yellow. The Io lava bucket lights up in the hand.
-- Enceladus (Elementar 3.73): airless, very weak white Sun, a faint yellowish light from Saturn whose height follows the latitude, and the white ice does not blow out. Dark ocean under the ice.
+- Enceladus (Elementar 3.73, 3.74.2): airless, very weak white Sun that follows the Sun the mod draws (one Enceladus day is about 27 minutes; low near the south pole; night when it sets; option "Sun follows the mod's sky"), a faint yellowish light from Saturn whose height follows the latitude, and the white ice does not blow out. Dark ocean under the ice.
 - Titan (Elementar 3.73): thick orange tholin haze instead of a sky (no stars, no Sun disc, no clouds), weak and mostly diffuse light with very soft shadows, methane rain with slow, short drops, and methane (dark tea) and ethane (honey) seas with waves, reflections and brown underwater fog.
 - Glowing fungi (Elementar 3.69 to 3.71): honey fungus, bitter oyster and coconut flower have a faint green foxfire only visible in the dark; it lights nothing. Honey fungus and coconut flower sway in the wind.
+- Gems (Elementar 3.77 and 3.78): gem clusters and translucent gem blocks reflect and sparkle in their own colour, opaque gem blocks have a polished-stone sheen, opal and moonstone show a play of colour, gem ores shine only on their coloured gem pixels, and rough and cut gems sparkle in the hand. Gems give off no light: in total darkness they stay dark. New "Gem sparkle" and "Gem ore shine" sliders.
 - New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (103 entries).
 
 # Fiat Lux 1.0.0-beta.3

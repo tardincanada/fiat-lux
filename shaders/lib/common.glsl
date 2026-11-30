@@ -64,6 +64,12 @@ uniform float waterMud;      // selva/savana/badlands -> D4
 #define ID_TITAN_ETHANE  10012 // mares de etano de Titã (cor de mel)
 #define ID_GLOW_PLANT  10013   // fungo em cruz com pontinhos de brilho fraco (armilária, flor-de-coco)
 #define ID_GLOW_SOLID  10014   // fungo sólido com brilho fraco (panelo)
+#define ID_GEM_CLUSTER 10015   // drusas de gema (cruz)
+#define ID_GEM_POLISHED 10016  // blocos de gema opacos e polidos
+#define ID_GEM_OPAL    10017   // opala e pedra-da-lua (jogo de cores)
+#define ID_GEM_ORE     10018   // minérios de gema
+#define ID_GEM_GLASS   10019   // blocos de gema translúcidos (gbuffers_water)
+#define ID_GEM_ITEM    10020   // gemas brutas e lapidadas (item.properties)
 #define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
 bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
 // líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
@@ -80,6 +86,12 @@ bool isWaterId(int id) { return (id >= ID_WATER && id <= ID_BRINE) || id == ID_T
 #define MAT_RADIOACTIVE 2
 #define MAT_FOLIAGE     3
 #define MAT_WATER       4
+#define MAT_GEM         5   // cristal: facetas que cintilam
+#define MAT_POLISHED    6   // pedra de gema polida
+#define MAT_OPAL        7   // polida com jogo de cores
+#define MAT_GEM_ORE     8   // minério: só os pixels da gema
+#define MAT_GEM_ITEM    9   // gema na mão / no chão
+bool isGemMat(int m) { return m >= MAT_GEM && m <= MAT_GEM_ITEM; }
 
 vec3 toLinear(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 
@@ -99,6 +111,11 @@ int idToMaterial(int id) {
     if (id >= 10100 && id < 10200) return MAT_RADIOACTIVE;
     if (isFoliageId(id))      return MAT_FOLIAGE;
     if (isWaterId(id))        return MAT_WATER;
+    if (id == ID_GEM_CLUSTER || id == ID_GEM_GLASS) return MAT_GEM;
+    if (id == ID_GEM_POLISHED) return MAT_POLISHED;
+    if (id == ID_GEM_OPAL)    return MAT_OPAL;
+    if (id == ID_GEM_ORE)     return MAT_GEM_ORE;
+    if (id == ID_GEM_ITEM)    return MAT_GEM_ITEM;
     return MAT_DEFAULT;
 }
 
@@ -200,7 +217,7 @@ vec3 planetShineDir() { return vec3(0.0, 0.766, -0.643); }
 // Saturno (Elementar 3.73.1): a altura no céu depende da latitude, que vem de Z: chegada (Z 0) a 40° sul,
 // polo sul em Z 590, equador ~470 blocos ao norte da chegada. Altura = 90° - |latitude|, do lado do equador.
 vec3 planetShineDir() {
-    float lat = clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0);
+    float lat = clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0); // = enceladusLat()
     float e = radians(90.0 - abs(lat));
     return vec3(0.0, sin(e), lat < 0.0 ? -cos(e) : cos(e));
 }
@@ -217,6 +234,21 @@ vec3 planetShineDir() { return normalize(MOON_EARTH_DIR); }
 // cores do céu do mod (client/SaturnianSky.java), sRGB 0..1: névoa laranja de tolinas
 #define TITAN_HORIZON vec3(0.66, 0.46, 0.23)
 #define TITAN_ZENITH  vec3(0.43, 0.27, 0.12)
+
+// Sol de Encélado (Elementar 3.74.2, Saturnian.enceladusClock): anda pelo tempo do dia, não pelo
+// fixed_time da dimensão. Dia de 32880 ticks; h = 0 é o meio-dia local (Sol atrás de Saturno).
+// Direção no mundo (x leste, y cima, z sul): (-sin h, cos φ cos h, sin φ cos h), φ = latitude.
+#ifdef DIM_ENCELADUS
+uniform int worldTime;
+uniform int worldDay;
+float enceladusLat() { return clamp(-40.0 - cameraPosition.z * (50.0 / 590.0), -90.0, 90.0); }
+vec3 enceladusSunDir() {
+    float t = float(worldDay - (worldDay / 137) * 137) * 24000.0 + float(worldTime);
+    float h = 6.2831853 * mod(t, 32880.0) / 32880.0;
+    float phi = radians(enceladusLat());
+    return vec3(-sin(h), cos(phi) * cos(h), sin(phi) * cos(h));
+}
+#endif
 
 // ---------- Mercúrio (DIM_MERCURY) ----------
 // O dia em Mercúrio dura 176 dias da Terra: a linha da aurora anda pelo chão, em x = -tempo / 1200
