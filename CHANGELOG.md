@@ -15,7 +15,8 @@
 - Titan (Elementar 3.73): thick orange tholin haze instead of a sky (no stars, no Sun disc, no clouds), weak and mostly diffuse light with very soft shadows, methane rain with slow, short drops, and methane (dark tea) and ethane (honey) seas with waves, reflections and brown underwater fog.
 - Glowing fungi (Elementar 3.69 to 3.71): honey fungus, bitter oyster and coconut flower have a faint green foxfire only visible in the dark; it lights nothing. Honey fungus and coconut flower sway in the wind.
 - Gems (Elementar 3.77 and 3.78): gem clusters and translucent gem blocks reflect and sparkle in their own colour, opaque gem blocks have a polished-stone sheen, opal and moonstone show a play of colour, gem ores shine only on their coloured gem pixels, and rough and cut gems sparkle in the hand. Gems give off no light: in total darkness they stay dark. New "Gem sparkle" and "Gem ore shine" sliders.
-- New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (103 entries).
+- Elementar 3.79: the lit Verneuil furnace glows white-hot and the lit hydrothermal autoclave lights up like other machine indicator lamps. Synthetic gems (ruby, sapphire, quartz, emerald, cubic zirconia, moissanite) and the new cut gems sparkle in the hand like natural ones. Sapphire glass looks like ordinary glass.
+- New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (105 entries).
 
 # Fiat Lux 1.0.0-beta.3
 
