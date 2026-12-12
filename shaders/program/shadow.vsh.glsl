@@ -10,6 +10,7 @@ out vec4 glcolor;
 flat out int isWater;
 uniform int entityId;
 flat out int isSlime;
+flat out int isBolt; // bolas do P22: brilham, não fazem sombra
 
 #ifdef COLORED_LIGHTS_ON
 // Mapa 3D de blocos em volta da câmera, refeito a cada quadro (limpo pelo Iris antes da sombra).
@@ -17,6 +18,12 @@ flat out int isSlime;
 in vec4 at_midBlock;          // centro do bloco (xyz * 64) e nível de luz que ele emite (w)
 uniform int renderStage;
 layout(r32ui) uniform uimage3D voxelImg;
+#endif
+#ifdef DYN_LIGHTS_ON
+// lista das bolas de plasma/antimatéria em voo (lida na iluminação): uma vaga por bola,
+// marcada pelo bloco onde ela está (os vértices da mesma bola caem na mesma vaga)
+layout(r32ui) uniform uimage2D dynKeyImg;
+layout(rgba32f) uniform image2D dynLightImg;
 #endif
 
 void main() {
@@ -35,6 +42,22 @@ void main() {
     gl_Position.xyz = distortShadow(gl_Position.xyz);
     isWater = isWaterId(id) ? 1 : 0;
     isSlime = (entityId == ID_SLIME) ? 1 : 0;
+    isBolt = (entityId == ID_FUSION_BOLT || entityId == ID_ANTIMATTER_ORB) ? 1 : 0;
+
+    #ifdef DYN_LIGHTS_ON
+    if (isBolt == 1 && gl_VertexID % 4 == 0) {
+        vec3 bView = (gl_ModelViewMatrix * gl_Vertex).xyz;
+        vec3 bFeet = mat3(shadowModelViewInverse) * bView + shadowModelViewInverse[3].xyz;
+        ivec3 cell = clamp(ivec3(floor(bFeet + fract(cameraPosition))) + 512, ivec3(0), ivec3(1023));
+        uint type = entityId == ID_FUSION_BOLT ? 1u : 2u;
+        uint key = (uint(cell.x) | (uint(cell.y) << 10) | (uint(cell.z) << 20)) + (type << 30);
+        for (int i = 0; i < DYN_SLOTS; i++) {
+            uint prev = imageAtomicCompSwap(dynKeyImg, ivec2(i, 0), 0u, key);
+            if (prev == 0u) { imageStore(dynLightImg, ivec2(i, 0), vec4(bFeet, float(type))); break; }
+            if (prev == key) break;
+        }
+    }
+    #endif
 
     #ifdef COLORED_LIGHTS_ON
     bool terrain = renderStage == MC_RENDER_STAGE_TERRAIN_SOLID || renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT

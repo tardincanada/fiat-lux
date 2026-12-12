@@ -14,6 +14,45 @@ uniform vec3 previousCameraPosition;
 layout(r32ui) uniform readonly uimage3D voxelImg;
 layout(rgba16f) uniform image3D floodImgA;
 layout(rgba16f) uniform image3D floodImgB;
+#ifdef FLASH_ON
+layout(rgba32f) uniform readonly image2D dynLightImg;
+layout(rgba32f) uniform image2D orbPrevImg;
+layout(rgba32f) uniform image2D flashImg;
+
+// Clarão da aniquilação (P22): a bola de antimatéria que existia no quadro anterior e sumiu sem
+// outra bola por perto aniquilou ali. Guarda o lugar e a hora; a iluminação apaga o clarão em FLASH_TIME.
+// (as posições ficam em coordenadas do mundo, porque a câmera anda entre um quadro e outro)
+void trackAnnihilation() {
+    vec3 cur[DYN_SLOTS];
+    int n = 0;
+    for (int i = 0; i < DYN_SLOTS; i++) {
+        vec4 d = imageLoad(dynLightImg, ivec2(i, 0));
+        if (d.w < 0.5) break;
+        if (d.w > 1.5) cur[n++] = d.xyz + cameraPosition;
+    }
+    for (int i = 0; i < DYN_SLOTS; i++) {
+        vec4 p = imageLoad(orbPrevImg, ivec2(i, 0));
+        if (p.w < 0.5) break;
+        bool still = false;
+        // 1 bloco por tick: mesmo a 10 quadros por segundo a bola anda menos de 3,5 blocos entre quadros
+        for (int j = 0; j < n; j++) if (distance(cur[j], p.xyz) < 3.5) still = true;
+        // longe da câmera a bola só saiu do alcance (ou o mundo foi recarregado): não é aniquilação
+        if (!still && distance(p.xyz, cameraPosition) < 64.0) {
+            // vaga livre ou o clarão mais velho
+            int best = 0; float oldest = 1e9;
+            for (int k = 0; k < FLASH_SLOTS; k++) {
+                vec4 f = imageLoad(flashImg, ivec2(k, 0));
+                float age = frameTimeCounter - (f.w - 1.0);
+                float score = (f.w < 0.5 || age < 0.0 || age > FLASH_TIME) ? -1.0 : f.w;
+                if (score < oldest) { oldest = score; best = k; }
+            }
+            imageStore(flashImg, ivec2(best, 0), vec4(p.xyz, frameTimeCounter + 1.0));
+        }
+    }
+    for (int i = 0; i < DYN_SLOTS; i++)
+        imageStore(orbPrevImg, ivec2(i, 0), i < n ? vec4(cur[i], 1.0) : vec4(0.0));
+}
+#endif
 
 vec4 prevAt(ivec3 p) {
     if (any(lessThan(p, ivec3(0))) || any(greaterThanEqual(p, VOX_SIZE))) return vec4(0.0);
@@ -22,6 +61,9 @@ vec4 prevAt(ivec3 p) {
 
 void main() {
     ivec3 p = ivec3(gl_GlobalInvocationID);
+    #ifdef FLASH_ON
+    if (p == ivec3(0)) trackAnnihilation();
+    #endif
     // a grade acompanha a câmera em blocos inteiros: lê o quadro anterior no mesmo lugar do mundo
     ivec3 shift = ivec3(floor(cameraPosition)) - ivec3(floor(previousCameraPosition));
     uint code = imageLoad(voxelImg, p).r;

@@ -104,6 +104,67 @@ uniform sampler3D floodSamplerA;
 uniform sampler3D floodSamplerB;
 #endif
 
+#ifdef DYN_LIGHTS_ON
+// ---------- Luz das bolas de plasma de fusão e de antimatéria (P22 do mod) ----------
+// O shadow.vsh lista as bolas em voo (posição e tipo); o clarão da aniquilação vem do shadowcomp.
+// A luz cai como a das tochas (curva de getBlockLight) até o alcance pedido pelo mod e não atravessa
+// blocos sólidos: o raio até a bola anda pelo mapa 3D da luz colorida, um passo por bloco.
+uniform sampler2D dynLightSampler;
+uniform usampler3D voxelSampler;
+#ifdef FLASH_ON
+uniform sampler2D flashSampler;
+#endif
+
+float dynVisible(vec3 from, vec3 to) {
+    vec3 d = to - from;
+    float len = length(d);
+    int steps = min(int(len * 1.5), 24);
+    vec3 o = fract(cameraPosition) + vec3(VOX_SIZE / 2);
+    for (int i = 1; i < steps; i++) {
+        float t = float(i) / float(steps);
+        if (len * (1.0 - t) < 0.9) break; // o bloco onde a bola bateu não conta
+        ivec3 v = ivec3(floor(from + d * t + o));
+        if (any(lessThan(v, ivec3(0))) || any(greaterThanEqual(v, VOX_SIZE))) break;
+        if (texelFetch(voxelSampler, v, 0).r == 1u) return 0.0;
+    }
+    return 1.0;
+}
+
+vec3 dynPointLight(vec3 feet, vec3 worldN, vec3 pos, float range, vec3 color) {
+    vec3 d = pos - feet;
+    float dist = length(d);
+    if (dist >= range) return vec3(0.0);
+    float lv = 1.0 - dist / range;
+    float nl = dot(worldN, worldN) < 0.01 ? 0.6 : clamp(dot(worldN, d / max(dist, 1e-3)) * 0.8 + 0.2, 0.0, 1.0);
+    if (nl <= 0.0) return vec3(0.0);
+    float vis = dynVisible(feet + worldN * 0.3, pos);
+    return color * (pow(lv, 4.0) * 2.5 + pow(lv, 1.5) * 0.25) * nl * vis;
+}
+
+vec3 dynamicLights(vec3 feet, vec3 worldN) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < DYN_SLOTS; i++) {
+        vec4 b = texelFetch(dynLightSampler, ivec2(i, 0), 0);
+        if (b.w < 0.5) break;
+        bool fusion = b.w < 1.5;
+        sum += dynPointLight(feet, worldN, b.xyz, fusion ? FUSION_BOLT_RANGE : ANTIMATTER_ORB_RANGE,
+                             toLinear(fusion ? FUSION_BOLT_COLOR : ANTIMATTER_ORB_COLOR) * (fusion ? 1.3 : 1.6));
+    }
+    #ifdef FLASH_ON
+    for (int i = 0; i < FLASH_SLOTS; i++) {
+        vec4 f = texelFetch(flashSampler, ivec2(i, 0), 0);
+        if (f.w < 0.5) continue;
+        float age = frameTimeCounter - (f.w - 1.0);
+        if (age < 0.0 || age > FLASH_TIME) continue;
+        float k = exp(-age / (FLASH_TIME * 0.25)) * (1.0 - age / FLASH_TIME);
+        sum += dynPointLight(feet, worldN, f.xyz - cameraPosition, FLASH_RANGE,
+                             toLinear(lightSourceColor(ID_ANNIHILATION).rgb) * 4.0 * k);
+    }
+    #endif
+    return sum * BLOCKLIGHT_STRENGTH * PROJECTILE_LIGHT_STRENGTH;
+}
+#endif
+
 // cor da luz de bloco num ponto (feet = posição relativa à câmera); a = quanto apaga as cores
 vec4 blockLightTint(vec3 feet, vec3 worldN, out float arc) {
     vec4 tint = vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);
@@ -239,6 +300,9 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
     mono = max(tint.a, 0.0) * LPS_DESATURATION;
     #ifdef ARC_FLICKER
     blockOut *= mix(1.0, arcFlicker(), arc);
+    #endif
+    #ifdef DYN_LIGHTS_ON
+    blockOut += dynamicLights(feet, worldN);
     #endif
     return direct + ambient;
 }
