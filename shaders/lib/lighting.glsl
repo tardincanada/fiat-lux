@@ -146,9 +146,9 @@ vec3 dynamicLights(vec3 feet, vec3 worldN) {
     for (int i = 0; i < DYN_SLOTS; i++) {
         vec4 b = texelFetch(dynLightSampler, ivec2(i, 0), 0);
         if (b.w < 0.5) break;
-        bool fusion = b.w < 1.5;
-        sum += dynPointLight(feet, worldN, b.xyz, fusion ? FUSION_BOLT_RANGE : ANTIMATTER_ORB_RANGE,
-                             toLinear(fusion ? FUSION_BOLT_COLOR : ANTIMATTER_ORB_COLOR) * (fusion ? 1.3 : 1.6));
+        if (b.w < 1.5)      sum += dynPointLight(feet, worldN, b.xyz, FUSION_BOLT_RANGE, toLinear(FUSION_BOLT_COLOR) * 1.3);
+        else if (b.w < 2.5) sum += dynPointLight(feet, worldN, b.xyz, ANTIMATTER_ORB_RANGE, toLinear(ANTIMATTER_ORB_COLOR) * 1.6);
+        else                sum += dynPointLight(feet, worldN, b.xyz, MUZZLE_FLASH_RANGE, toLinear(MUZZLE_FLASH_COLOR) * 1.5);
     }
     #ifdef FLASH_ON
     for (int i = 0; i < FLASH_SLOTS; i++) {

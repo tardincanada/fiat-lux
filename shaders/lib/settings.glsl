@@ -66,6 +66,7 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define EXOTIC_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho do escudo magnético e do reator de aniquilação
 #define PLASMA_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do plasma no anel do Tokamak
 #define BOLT_GLOW 1.5     // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho das bolas de plasma de fusão e de antimatéria em voo
+#define MUZZLE_GLOW 2.0   // [0.0 1.0 1.5 2.0 3.0 4.0]  brilho do clarão do tiro das armas de fogo
 #define PROJECTILE_LIGHT  // as bolas de plasma e de antimatéria iluminam o lugar enquanto voam (precisa da luz colorida)
 #define PROJECTILE_LIGHT_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0]  força dessa luz
 #define ANNIHILATION_FLASH // clarão curto quando a bola de antimatéria aniquila (precisa da luz colorida)
