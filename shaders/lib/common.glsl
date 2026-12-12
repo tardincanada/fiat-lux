@@ -353,10 +353,14 @@ int idFromVoxelCode(uint c) { return c >= 3u ? ID_LIGHT_FIRST + int(c) - 3 : ID_
 #define ID_ROCKET 10302 // periodic_elements:rocket
 #define ID_FUSION_BOLT    10303 // periodic_elements:fusion_bolt (P22)
 #define ID_ANTIMATTER_ORB 10304 // periodic_elements:antimatter_orb (P22)
+#define ID_MUZZLE_FLASH   10305 // periodic_elements:muzzle_flash (P21)
 // cores pedidas pelo mod (sRGB / 255): laranja-dourado (255,190,90) e magenta-violeta (236,140,255)
 #define FUSION_BOLT_COLOR    vec3(1.000, 0.745, 0.353)
 #define ANTIMATTER_ORB_COLOR vec3(0.925, 0.549, 1.000)
+#define MUZZLE_FLASH_COLOR   vec3(1.000, 0.784, 0.471) // (255,200,120), pedida pelo mod
 #define FUSION_BOLT_RANGE    8.0  // blocos
+#define MUZZLE_FLASH_RANGE   6.0
+#define ORB_LIFETIME         10.0 // s: a bola de antimatéria some calada aos 200 ticks (sem clarão)
 #define ANTIMATTER_ORB_RANGE 12.0
 #define FLASH_RANGE          16.0 // clarão da aniquilação
 #define FLASH_TIME           0.45 // segundos até apagar

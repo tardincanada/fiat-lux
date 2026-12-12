@@ -20,7 +20,7 @@ uniform int renderStage;
 layout(r32ui) uniform uimage3D voxelImg;
 #endif
 #ifdef DYN_LIGHTS_ON
-// lista das bolas de plasma/antimatéria em voo (lida na iluminação): uma vaga por bola,
+// lista das bolas de plasma/antimatéria em voo e dos clarões de tiro (lida na iluminação): uma vaga por bola,
 // marcada pelo bloco onde ela está (os vértices da mesma bola caem na mesma vaga)
 layout(r32ui) uniform uimage2D dynKeyImg;
 layout(rgba32f) uniform image2D dynLightImg;
@@ -42,14 +42,14 @@ void main() {
     gl_Position.xyz = distortShadow(gl_Position.xyz);
     isWater = isWaterId(id) ? 1 : 0;
     isSlime = (entityId == ID_SLIME) ? 1 : 0;
-    isBolt = (entityId == ID_FUSION_BOLT || entityId == ID_ANTIMATTER_ORB) ? 1 : 0;
+    isBolt = (entityId == ID_FUSION_BOLT || entityId == ID_ANTIMATTER_ORB || entityId == ID_MUZZLE_FLASH) ? 1 : 0;
 
     #ifdef DYN_LIGHTS_ON
     if (isBolt == 1 && gl_VertexID % 4 == 0) {
         vec3 bView = (gl_ModelViewMatrix * gl_Vertex).xyz;
         vec3 bFeet = mat3(shadowModelViewInverse) * bView + shadowModelViewInverse[3].xyz;
         ivec3 cell = clamp(ivec3(floor(bFeet + fract(cameraPosition))) + 512, ivec3(0), ivec3(1023));
-        uint type = entityId == ID_FUSION_BOLT ? 1u : 2u;
+        uint type = entityId == ID_FUSION_BOLT ? 1u : (entityId == ID_ANTIMATTER_ORB ? 2u : 3u);
         uint key = (uint(cell.x) | (uint(cell.y) << 10) | (uint(cell.z) << 20)) + (type << 30);
         for (int i = 0; i < DYN_SLOTS; i++) {
             uint prev = imageAtomicCompSwap(dynKeyImg, ivec2(i, 0), 0u, key);
