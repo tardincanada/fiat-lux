@@ -18,7 +18,8 @@ flat out int matId;
 flat out vec2 cherenkov;
 flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = escudo magnético, 5 = aniquilação,
                        // 6 = lava de Io, 7 = fungo com brilho fraco, 8 = bola de plasma de fusão,
-                       // 9 = bola de antimatéria, 10 = clarão do tiro
+                       // 9 = bola de antimatéria, 10 = clarão do tiro,
+                       // 11 = janela do Separador Elementar
 #ifdef PROGRAM_ENTITIES
 uniform int entityId;
 #endif
@@ -57,6 +58,7 @@ void main() {
     cherenkov = cherenkovLevels(id);
     glowKind = id == ID_FUSION_PLASMA ? 1 : (id == ID_SHIELD_AURORA ? 4 : (id == ID_ANNIHILATION ? 5 : 0));
     if (id == ID_SILICATE_LAVA) glowKind = 6;
+    if (id == ID_SEPARATOR_PLASMA) glowKind = 11;
     if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
@@ -158,6 +160,15 @@ void main() {
     if (glowKind == 6) {
         // lava de Io: silicato a ~1600 °C, mais quente que a lava da Terra; brilha inteira, amarela e clara
         emissive = toLinear(albedo.rgb) * (0.55 + 0.45 * emissiveMask(albedo.rgb)) * EMISSIVE_STRENGTH * IO_LAVA_GLOW;
+    }
+    if (glowKind == 11) {
+        // Separador Elementar aceso (P23): só a janela da tocha de argônio brilha. Na textura acesa, todo
+        // pixel da janela tem azul = 255 e a moldura no máximo 184 (cobre e parafusos ficam normais).
+        // Tremor leve e rápido de tocha de plasma, bem menor que o do fogo.
+        float win = smoothstep(0.86, 0.94, texture(gtexture, texcoord).b);
+        float t = frameTimeCounter;
+        float flick = 1.0 + 0.04 * sin(t * 37.0) * sin(t * 13.7 + 0.8) + 0.02 * sin(t * 71.0);
+        emissive = toLinear(mix(albedo.rgb, lightSourceColor(ID_SEPARATOR_PLASMA).rgb, 0.3)) * win * flick * EMISSIVE_STRENGTH * SEPARATOR_GLOW;
     }
     if (glowKind == 8 || glowKind == 9) {
         // bolas do P22: a textura já tem o miolo branco e a borda colorida; tudo brilha, puxado para a

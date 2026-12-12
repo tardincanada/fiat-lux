@@ -18,7 +18,8 @@
 - Elementar 3.79: the lit Verneuil furnace glows white-hot and the lit hydrothermal autoclave lights up like other machine indicator lamps. Synthetic gems (ruby, sapphire, quartz, emerald, cubic zirconia, moissanite) and the new cut gems sparkle in the hand like natural ones. Sapphire glass looks like ordinary glass.
 - Elementar 3.88 plasma weapons: the fusion plasma ball glows golden orange and the antimatter ball magenta violet, with bloom and no shadow. With Coloured light on they light their surroundings while flying (8 and 12 blocks, the light does not pass through solid blocks), and an antimatter ball that annihilates gives a short bluish-white flash over 16 blocks. New options "Plasma balls cast light", "Plasma ball light strength" and "Annihilation flash" on the Coloured light screen, and "Plasma and antimatter ball glow" on the Elementar screen.
 - Elementar 3.84 firearms: the muzzle flash glows strong yellowish white with bloom for its 0.1 s and, with Coloured light on, lights 6 blocks in orange yellow. New "Muzzle flash glow" slider. An antimatter ball that simply expires after 200 ticks no longer gives an annihilation flash.
-- New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (105 entries).
+- Elementar 3.89: a working Element Separator (`element_separator` with `lit=true`, new light kind `separator_plasma`) glows bluish white only in its plasma torch window, with a slight fast flicker, and lights its surroundings bluish white. New "Element Separator glow" slider.
+- New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (106 entries).
 
 # Fiat Lux 1.0.0-beta.3
 
