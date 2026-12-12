@@ -19,7 +19,8 @@ flat out vec2 cherenkov;
 flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = escudo magnético, 5 = aniquilação,
                        // 6 = lava de Io, 7 = fungo com brilho fraco, 8 = bola de plasma de fusão,
                        // 9 = bola de antimatéria, 10 = clarão do tiro,
-                       // 11 = janela do Separador Elementar
+                       // 11 = janela do Separador Elementar, 12 = Assimilador, 13 = Placa de Teleporte,
+                       // 14 = Âncora de Esmeralda
 #ifdef PROGRAM_ENTITIES
 uniform int entityId;
 #endif
@@ -59,6 +60,9 @@ void main() {
     glowKind = id == ID_FUSION_PLASMA ? 1 : (id == ID_SHIELD_AURORA ? 4 : (id == ID_ANNIHILATION ? 5 : 0));
     if (id == ID_SILICATE_LAVA) glowKind = 6;
     if (id == ID_SEPARATOR_PLASMA) glowKind = 11;
+    if (id == ID_ASSEMBLY_FIELD)   glowKind = 12;
+    if (id == ID_TELEPORT_FIELD)   glowKind = 13;
+    if (id == ID_EMERALD_ANCHOR)   glowKind = 14;
     if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
@@ -169,6 +173,33 @@ void main() {
         float t = frameTimeCounter;
         float flick = 1.0 + 0.04 * sin(t * 37.0) * sin(t * 13.7 + 0.8) + 0.02 * sin(t * 71.0);
         emissive = toLinear(mix(albedo.rgb, lightSourceColor(ID_SEPARATOR_PLASMA).rgb, 0.3)) * win * flick * EMISSIVE_STRENGTH * SEPARATOR_GLOW;
+    }
+    if (glowKind >= 12 && glowKind <= 14) {
+        // P24 a P26: só as partes acesas da textura brilham. As regras vêm das cores medidas nas texturas
+        // do mod (sRGB da textura, sem a cor do vértice) e não pegam a moldura nem as outras faces.
+        vec3 t = texture(gtexture, texcoord).rgb;
+        float tm = frameTimeCounter;
+        float mask, pulse; int lid;
+        if (glowKind == 12) {
+            // Assimilador: janela ciano/branca (verde >= 0,95 ou verde bem acima do vermelho); a placa
+            // violeta do topo e da base tem azul alto, por isso o corte não usa o azul. Tremeluz lento.
+            mask = max(smoothstep(0.92, 0.96, t.g), smoothstep(0.17, 0.21, t.g - t.r));
+            pulse = 0.90 + 0.06 * sin(tm * 1.7) + 0.04 * sin(tm * 4.3 + 1.1);
+            lid = ID_ASSEMBLY_FIELD;
+        } else if (glowKind == 13) {
+            // Placa de Teleporte: anéis lilás e centro branco do topo (azul ~1 e verde >= 0,72); a faixa
+            // lilás das laterais (verde 0,59) fica de fora. Respira devagar (~4 s).
+            mask = smoothstep(0.96, 0.98, t.b) * smoothstep(0.69, 0.73, t.g);
+            pulse = 0.78 + 0.22 * sin(tm * 1.57);
+            lid = ID_TELEPORT_FIELD;
+        } else {
+            // Âncoras: runas e veios verdes claros (verde bem acima do vermelho e claro); o ouro, o roxo
+            // e as runas escuras da base apagada ficam de fora. Pulsa no ritmo da gema (~3,9 s).
+            mask = smoothstep(0.12, 0.16, t.g - t.r) * smoothstep(0.66, 0.72, t.g);
+            pulse = 0.82 + 0.18 * sin(tm * 6.2832 / 3.9);
+            lid = ID_EMERALD_ANCHOR;
+        }
+        emissive = toLinear(mix(albedo.rgb, lightSourceColor(lid).rgb, 0.3)) * mask * pulse * EMISSIVE_STRENGTH * FICTION_GLOW;
     }
     if (glowKind == 8 || glowKind == 9) {
         // bolas do P22: a textura já tem o miolo branco e a borda colorida; tudo brilha, puxado para a

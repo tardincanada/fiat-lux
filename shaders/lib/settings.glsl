@@ -65,6 +65,7 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define ROCKET_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho das partes de cor de chama do foguete
 #define EXOTIC_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho do escudo magnético e do reator de aniquilação
 #define PLASMA_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do plasma no anel do Tokamak
+#define FICTION_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do Assimilador de Matéria, da Placa de Teleporte e das Âncoras de Esmeralda
 #define SEPARATOR_GLOW 1.5 // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho da janela da tocha de plasma do Separador Elementar
 #define BOLT_GLOW 1.5     // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho das bolas de plasma de fusão e de antimatéria em voo
 #define MUZZLE_GLOW 2.0   // [0.0 1.0 1.5 2.0 3.0 4.0]  brilho do clarão do tiro das armas de fogo
