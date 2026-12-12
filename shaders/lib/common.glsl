@@ -70,6 +70,7 @@ uniform float waterMud;      // selva/savana/badlands -> D4
 #define ID_GEM_ORE     10018   // minérios de gema
 #define ID_GEM_GLASS   10019   // blocos de gema translúcidos (gbuffers_water)
 #define ID_GEM_ITEM    10020   // gemas brutas e lapidadas (item.properties)
+#define ID_SEPARATOR_PLASMA 10223 // Separador Elementar aceso: só a janela brilha (P23)
 #define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
 bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
 // líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
@@ -330,6 +331,7 @@ vec4 lightSourceColor(int id) {
     if (id == 10220) return vec4(0.471, 1.00, 0.706, 0.0); // shield_aurora: escudo magnético (verde de aurora)
     if (id == 10221) return vec4(0.925, 0.925, 1.00, 0.0); // annihilation: reator de aniquilação (branco-azulado)
     if (id == 10222) return vec4(1.00, 0.839, 0.471, 0.0); // silicate_lava: lava de Io (255, 214, 120)
+    if (id == 10223) return vec4(0.804, 0.863, 1.00, 0.0); // separator_plasma: tocha de argônio do Separador (205, 220, 255)
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }
