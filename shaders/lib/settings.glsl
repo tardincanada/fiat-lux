@@ -65,6 +65,10 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define ROCKET_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho das partes de cor de chama do foguete
 #define EXOTIC_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho do escudo magnético e do reator de aniquilação
 #define PLASMA_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do plasma no anel do Tokamak
+#define BOLT_GLOW 1.5     // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho das bolas de plasma de fusão e de antimatéria em voo
+#define PROJECTILE_LIGHT  // as bolas de plasma e de antimatéria iluminam o lugar enquanto voam (precisa da luz colorida)
+#define PROJECTILE_LIGHT_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0]  força dessa luz
+#define ANNIHILATION_FLASH // clarão curto quando a bola de antimatéria aniquila (precisa da luz colorida)
 #define SLIME_OPACITY 0.30 // [0.15 0.20 0.30 0.40 0.50 0.65]  opacidade da membrana de frente (a borda é mais densa)
 // mesma cor do mod (radiation.json: 70,140,255), em linear
 #define CHERENKOV_COLOR vec3(0.061, 0.262, 1.0)
@@ -149,5 +153,13 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define TAA_SHARPEN 0.35    // [0.0 0.15 0.25 0.35 0.5 0.75 1.0]
 #define TAA_BLEND 0.90      // [0.80 0.85 0.90 0.94]
 #define SATURATION 0.80     // [0.50 0.60 0.70 0.75 0.80 0.85 0.90 1.00 1.10 1.20]
+
+// luz das bolas de plasma/antimatéria: usa as mesmas imagens e o mapa 3D da luz colorida
+#if defined COLORED_LIGHTS_ON && defined PROJECTILE_LIGHT
+#define DYN_LIGHTS_ON
+#if defined ANNIHILATION_FLASH
+#define FLASH_ON
+#endif
+#endif
 
 #endif

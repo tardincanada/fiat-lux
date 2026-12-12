@@ -351,6 +351,17 @@ int idFromVoxelCode(uint c) { return c >= 3u ? ID_LIGHT_FIRST + int(c) - 3 : ID_
 #define ID_SLIME 10300 // entity.properties
 #define ID_METEOR 10301 // periodic_elements:meteor
 #define ID_ROCKET 10302 // periodic_elements:rocket
+#define ID_FUSION_BOLT    10303 // periodic_elements:fusion_bolt (P22)
+#define ID_ANTIMATTER_ORB 10304 // periodic_elements:antimatter_orb (P22)
+// cores pedidas pelo mod (sRGB / 255): laranja-dourado (255,190,90) e magenta-violeta (236,140,255)
+#define FUSION_BOLT_COLOR    vec3(1.000, 0.745, 0.353)
+#define ANTIMATTER_ORB_COLOR vec3(0.925, 0.549, 1.000)
+#define FUSION_BOLT_RANGE    8.0  // blocos
+#define ANTIMATTER_ORB_RANGE 12.0
+#define FLASH_RANGE          16.0 // clarão da aniquilação
+#define FLASH_TIME           0.45 // segundos até apagar
+#define DYN_SLOTS  16 // bolas em voo que iluminam ao mesmo tempo (as que passam disso só brilham)
+#define FLASH_SLOTS 4
 #define ID_FUSION_PLASMA 10219
 #define ID_SHIELD_AURORA 10220
 #define ID_ANNIHILATION  10221

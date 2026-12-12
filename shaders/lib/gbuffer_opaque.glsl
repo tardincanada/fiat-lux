@@ -17,7 +17,8 @@ out vec3 worldPos;
 flat out int matId;
 flat out vec2 cherenkov;
 flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = escudo magnético, 5 = aniquilação,
-                       // 6 = lava de Io, 7 = fungo com brilho fraco
+                       // 6 = lava de Io, 7 = fungo com brilho fraco, 8 = bola de plasma de fusão,
+                       // 9 = bola de antimatéria
 #ifdef PROGRAM_ENTITIES
 uniform int entityId;
 #endif
@@ -60,6 +61,8 @@ void main() {
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
     if (entityId == ID_ROCKET)  glowKind = 3;
+    if (entityId == ID_FUSION_BOLT)    glowKind = 8;
+    if (entityId == ID_ANTIMATTER_ORB) glowKind = 9;
     #endif
     #ifdef PROGRAM_ENTITIES_TRANSLUCENT
     isSlime = (entityId == ID_SLIME) ? 1 : 0;
@@ -154,6 +157,14 @@ void main() {
     if (glowKind == 6) {
         // lava de Io: silicato a ~1600 °C, mais quente que a lava da Terra; brilha inteira, amarela e clara
         emissive = toLinear(albedo.rgb) * (0.55 + 0.45 * emissiveMask(albedo.rgb)) * EMISSIVE_STRENGTH * IO_LAVA_GLOW;
+    }
+    if (glowKind == 8 || glowKind == 9) {
+        // bolas do P22: a textura já tem o miolo branco e a borda colorida; tudo brilha, puxado para a
+        // cor pedida pelo mod. São a luz mais forte da cena enquanto voam (o bloom faz o halo).
+        vec3 c = glowKind == 8 ? FUSION_BOLT_COLOR : ANTIMATTER_ORB_COLOR;
+        float flick = 0.92 + 0.08 * sin(frameTimeCounter * 31.0 + worldPos.x * 3.0);
+        emissive = toLinear(mix(albedo.rgb, c, 0.35)) * (1.0 + 2.0 * lum) * EMISSIVE_STRENGTH * BOLT_GLOW * flick;
+        coverage = albedo.a; // borda macia da textura translúcida
     }
     vec2 lmOut = lmcoord;
     if (glowKind == 7 && lmcoord.x > 0.95 && lmcoord.y > 0.95) {

@@ -4,10 +4,12 @@ in vec2 texcoord;
 in vec4 glcolor;
 flat in int isWater;
 flat in int isSlime;
+flat in int isBolt;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 shadowColor;
 void main() {
     if (isWater == 1) discard;               // água não faz sombra no fundo
+    if (isBolt == 1) discard;                // bolas de plasma/antimatéria são luz, não fazem sombra
     vec4 c = texture(gtexture, texcoord) * glcolor;
     if (c.a < 0.1) discard;
     #ifdef SLIME_TRANSLUCENT
