@@ -17,7 +17,7 @@ KIND_ID = {
     'bunsen_flame': 10214, 'ion_beam': 10215, 'cherenkov': 10216, 'cleanroom_yellow': 10217,
     'indicator_lamp': 10218, 'fusion_plasma': 10219,
     'shield_aurora': 10220, 'annihilation': 10221, 'silicate_lava': 10222,
-    'separator_plasma': 10223,
+    'separator_plasma': 10223, 'assembly_field': 10224, 'teleport_field': 10225, 'emerald_anchor': 10226,
 }
 BEGIN, END = '# >>> lights.json (gerado por tools/gen_lights.py, não edite à mão)', '# <<< lights.json'
 
