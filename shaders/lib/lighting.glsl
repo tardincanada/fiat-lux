@@ -287,11 +287,13 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
     // Vênus: o topo das nuvens (muito claro) devolve o sol para cima: brilho amarelado por baixo
     bounce = getLightColor() * toLinear(VENUS_FOG) * 0.35 * VENUS_CLOUD_GLOW + getAmbientColor() * 0.3;
     #endif
+    #ifdef DIM_ORBIT
+    // nada de chão embaixo: o que vem de baixo é a luz da Terra (abaixo). Precisa vir antes do
+    // ambiente; antes estava depois e não fazia nada (o Sol "rebatido" clareava as faces de baixo).
+    bounce = vec3(0.0);
+    #endif
     vec3 ambient = (getAmbientColor() * mix(0.45, 1.0, skyF) + bounce * (1.0 - skyF))
                  * (lm.y * lm.y * 0.85 + lm.y * 0.15) + vec3(MIN_LIGHT);
-    #ifdef DIM_ORBIT
-    bounce = vec3(0.0); // nada de chão embaixo: o que vem de baixo é a luz da Terra (abaixo)
-    #endif
     #if defined DIM_MOON && !defined DIM_MERCURY
     // luz do planeta parado no céu (só se nota na sombra): azulada da Terra na Lua, alaranjada de
     // Júpiter nas luas dele (forte em Io, quase nada em Calisto), amarelada de Saturno em Encélado
