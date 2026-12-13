@@ -112,13 +112,58 @@ uniform sampler3D floodSamplerA;
 uniform sampler3D floodSamplerB;
 #endif
 
+#if defined COLORED_LIGHTS_ON && defined DIM_ORBIT
+uniform usampler3D voxelSampler; // mapa 3D de blocos (também usado pelas bolas de plasma)
+#endif
+
+#ifdef DIM_ORBIT
+// Quanto da Terra um ponto enxerga (0..1). A luz do céu do lightmap não serve sozinha: ela atravessa
+// o vidro das janelas na vertical e se espalha em volta, então clareava o lado de dentro da estação
+// como uma lâmpada em volta do jogador. Aqui 5 raios vão para a Terra (o centro e 4 a 35° dele, só os
+// que saem pela frente da face) pelo mapa 3D de blocos da luz colorida; parede opaca corta, vidro deixa
+// passar. Sem a luz colorida, só pontos com o céu quase todo aberto (lado de fora) recebem a luz.
+float orbitEarthVisible(vec3 feet, vec3 worldN, float skyl) {
+    #ifdef COLORED_LIGHTS_ON
+    vec3 E = orbitEarthDir();
+    vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), E));
+    vec3 B = cross(E, T);
+    const float c = 0.819, sn = 0.574; // 35°
+    vec3 dirs[5] = vec3[5](E, E * c + T * sn, E * c - T * sn, E * c + B * sn, E * c - B * sn);
+    bool hasN = dot(worldN, worldN) > 0.01;
+    vec3 from = feet + (hasN ? worldN * 0.3 : vec3(0.0));
+    vec3 o = fract(cameraPosition) + vec3(VOX_SIZE / 2);
+    float sum = 0.0, wsum = 0.0;
+    for (int k = 0; k < 5; k++) {
+        float w = hasN ? dot(worldN, dirs[k]) : 1.0;
+        if (w <= 0.0) continue;
+        float vis = 1.0;
+        for (int i = 1; i <= 28; i++) {
+            ivec3 v = ivec3(floor(from + dirs[k] * (float(i) * 0.7) + o));
+            if (any(lessThan(v, ivec3(0))) || any(greaterThanEqual(v, VOX_SIZE))) break; // saiu do mapa: livre
+            if (texelFetch(voxelSampler, v, 0).r == 1u) { vis = 0.0; break; }
+        }
+        sum += w * vis; wsum += w;
+    }
+    float vis = wsum > 0.0 ? sum / wsum : 0.0;
+    // fora do mapa 3D (longe da câmera) volta para a regra do lado de fora
+    vec3 uvw = (feet + o) / vec3(VOX_SIZE);
+    float inside = float(all(greaterThan(uvw, vec3(0.02))) && all(lessThan(uvw, vec3(0.98))));
+    return mix(smoothstep(0.85, 1.0, skyl), vis * smoothstep(0.0, 0.07, skyl), inside);
+    #else
+    return smoothstep(0.85, 1.0, skyl);
+    #endif
+}
+#endif
+
 #ifdef DYN_LIGHTS_ON
 // ---------- Luz das bolas de plasma de fusão e de antimatéria (P22 do mod) ----------
 // O shadow.vsh lista as bolas em voo (posição e tipo); o clarão da aniquilação vem do shadowcomp.
 // A luz cai como a das tochas (curva de getBlockLight) até o alcance pedido pelo mod e não atravessa
 // blocos sólidos: o raio até a bola anda pelo mapa 3D da luz colorida, um passo por bloco.
 uniform sampler2D dynLightSampler;
+#ifndef DIM_ORBIT
 uniform usampler3D voxelSampler;
+#endif
 #ifdef FLASH_ON
 uniform sampler2D flashSampler;
 #endif
@@ -302,12 +347,13 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
         #ifdef DIM_ORBIT
         // P32: luz difusa da Terra azul uniforme (albedo de Bond 0,30) = Sol x albedo x 0,88 x cos(zeta) x G(beta).
         // zeta = ângulo do Sol no chão logo abaixo da estação (cos zeta = -S.E); G = fator de forma da
-        // calota de 20° que a estação vê. Some antes do Sol (o chão escurece antes). Sem sombra projetada:
-        // a luz do céu do lightmap impede que ela entre na estação além das janelas.
+        // calota de 20° que a estação vê. Some antes do Sol (o chão escurece antes). Só chega onde há
+        // caminho livre até a Terra (orbitEarthVisible): dentro da estação, só pelas janelas viradas para ela.
         float cosZ = max(-dot(orbitSunDir(), orbitEarthDir()), 0.0);
         float g = (mat == MAT_FOLIAGE) ? 0.5 : orbitEarthView(nW);
+        float eVis = cosZ * g > 0.0 ? orbitEarthVisible(feet, (mat == MAT_FOLIAGE) ? vec3(0.0) : worldN, lm.y) : 0.0;
         ambient += vec3(1.0, 0.98, 0.96) * MOON_SUN_BOOST * SUN_BRIGHTNESS * ORBIT_EARTH_ALBEDO * 0.88
-                 * cosZ * g * ORBIT_EARTHSHINE * lm.y;
+                 * cosZ * g * ORBIT_EARTHSHINE * eVis;
         #else
         float e = max(dot(nW, planetShineDir()), 0.0) * 0.8 + 0.2;
         ambient += PLANET_SHINE_COLOR * PLANET_SHINE_K * e * (lm.y * lm.y);

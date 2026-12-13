@@ -27,6 +27,7 @@
 - Elementar 3.102: the 16 Quantum Dot Lamps light in pure, saturated colours (a room lit only by the red one is really red); only the lit face glows.
 - Elementar 3.103: a working Nanorepair Station glows silver blue in its round window, each dot of the swarm twinkling on its own, and lights its surroundings. The Flight Computer screen glows faintly cold blue.
 - Earth orbit (Elementar 3.101, `periodic_elements:orbit`): airless like the Moon, but sunlight and the shadow map follow the mod's real Sun (almost still among the stars) instead of the vanilla day cycle, and the Earth below sends a diffuse blue light (uniform blue Earth, Bond albedo 0.30) that depends on how much of the Earth seen from the station is sunlit: up to about 26% of sunlight on faces turned to the Earth, none in the Earth's shadow, where it is really dark. Indoors it only comes through the windows. New "Earthshine in orbit" and "Electric lamp glow" sliders.
+- Orbit: the Earth's light only reaches what has a clear path to the Earth (checked through the coloured light block map; glass lets it through). Before, it followed the sky light, which falls straight through the station windows and spread inside like a lamp around the player.
 - New sliders on the "Elementar" screen for all of the above. Coloured light IDs regenerated from the mod's lights.json (144 entries).
 
 # Fiat Lux 1.0.0-beta.3
