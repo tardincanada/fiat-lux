@@ -173,4 +173,23 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #endif
 #endif
 
+// O Iris só mostra no menu uma opção liga/desliga que aparece num "#ifdef NOME" (um "#if defined NOME && ..."
+// não conta). Estas opções só eram usadas assim e sumiam do menu; as linhas abaixo as fazem aparecer.
+#ifdef COLORED_LIGHTS
+#endif
+#ifdef WATER_REFRACTION
+#endif
+#ifdef SNELL_WINDOW
+#endif
+#ifdef PROJECTILE_LIGHT
+#endif
+#ifdef ANNIHILATION_FLASH
+#endif
+#ifdef MERCURY_AURORA_SUN
+#endif
+#ifdef ENCELADUS_TRUE_SUN
+#endif
+#ifdef CLEAR_ABOVE_CLOUDS
+#endif
+
 #endif
