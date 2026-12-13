@@ -5,7 +5,12 @@
 const int   shadowMapResolution = 2048; // [1024 2048 3072 4096]
 const float shadowDistance      = 128.0; // [64.0 96.0 128.0 160.0 192.0 256.0]
 const float shadowDistanceRenderMul = 1.0;
-#if defined DIM_MOON || defined DIM_MARS
+#if defined DIM_ORBIT
+// órbita (P33): com o fixed_time 813 do mod, este caminho põe o Sol do Iris exatamente na direção S do Sol da
+// órbita. O Iris escolhe a geometria da passada de sombra (faces e seções) pelo Sol dele; se ele apontar para outro
+// lado, o casco da estação some do mapa de sombras e o Sol entra pelas paredes.
+const float sunPathRotation     = 51.92;
+#elif defined DIM_MOON || defined DIM_MARS
 // na Lua, em Mercúrio e em Marte o céu é desenhado pelo mod sem inclinar o caminho do sol: a sombra precisa seguir o sol que se vê
 const float sunPathRotation     = 0.0;
 #else
