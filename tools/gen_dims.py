@@ -19,7 +19,8 @@ JOVIAN = '#define DIM_MOON\n#define DIM_JUPITER_MOON\n#define PLANET_SIZE_K %s'
 DIMS = {'moon': '#define DIM_MOON', 'mars': '#define DIM_MARS',
         'mercury': '#define DIM_MOON\n#define DIM_MERCURY', 'venus': '#define DIM_VENUS',
         'io': JOVIAN % '1.0', 'europa': JOVIAN % '0.4', 'ganymede': JOVIAN % '0.18', 'callisto': JOVIAN % '0.045',
-        'enceladus': '#define DIM_MOON\n#define DIM_ENCELADUS', 'titan': '#define DIM_TITAN'}
+        'enceladus': '#define DIM_MOON\n#define DIM_ENCELADUS', 'titan': '#define DIM_TITAN',
+        'orbit': '#define DIM_MOON\n#define DIM_ORBIT'}
 EXTS = ('.fsh', '.vsh', '.csh', '.gsh')
 
 def main(shaders):

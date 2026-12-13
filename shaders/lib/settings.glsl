@@ -66,6 +66,7 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define EXOTIC_GLOW 1.0   // [0.0 0.5 1.0 1.5 2.0]  brilho do escudo magnético e do reator de aniquilação
 #define PLASMA_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do plasma no anel do Tokamak
 #define FICTION_GLOW 1.5   // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho do Assimilador de Matéria, da Placa de Teleporte e das Âncoras de Esmeralda
+#define LAMP_GLOW 1.0      // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho das lâmpadas elétricas, pontos quânticos, luzinhas da estufa e do Quadro de Luz e da tela do Computador de Voo
 #define SEPARATOR_GLOW 1.5 // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho da janela da tocha de plasma do Separador Elementar
 #define BOLT_GLOW 1.5     // [0.0 0.5 1.0 1.5 2.0 3.0]  brilho das bolas de plasma de fusão e de antimatéria em voo
 #define MUZZLE_GLOW 2.0   // [0.0 1.0 1.5 2.0 3.0 4.0]  brilho do clarão do tiro das armas de fogo
@@ -80,6 +81,8 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define MOON_EARTHSHINE 1.0     // [0.0 0.5 1.0 2.0 4.0]  luz azulada fraca que vem da Terra (aparece nas sombras)
 #define MOON_SHADOW_FILL 1.0    // [0.0 0.5 1.0 2.0 4.0]  luz que clareia as sombras na Lua (1 = quase pretas)
 #define MOON_SUN_BOOST 1.15     // [1.0 1.15 1.3 1.5]  o sol sem atmosfera é mais forte e mais branco
+#define ORBIT_EARTHSHINE 1.0    // [0.0 0.5 1.0 1.5 2.0]  luz azul da Terra na órbita (1 = física: até 26% do Sol direto)
+#define ORBIT_EARTH_ALBEDO vec3(0.24, 0.30, 0.44) // Terra azul uniforme, linear (P32)
 
 // ---------- Marte (dimensão do Elementar, atmosfera fina e empoeirada) ----------
 #define MARS_SUN 0.55          // [0.43 0.55 0.7 0.85 1.0]  luz do sol em relação à Terra (Marte recebe 43%)

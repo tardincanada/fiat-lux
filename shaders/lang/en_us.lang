@@ -223,6 +223,10 @@ option.SEPARATOR_GLOW=Element Separator glow
 option.SEPARATOR_GLOW.comment=How much the plasma torch window of a working Element Separator glows, with a slight flicker. The frame does not glow. With Coloured light on, it lights its surroundings bluish white.
 option.FICTION_GLOW=Assimilator, teleport and anchor glow
 option.FICTION_GLOW.comment=How much the cyan window of the Matter Assimilator, the violet rings of a ready Teleport Pad and the green runes of a switched-on Emerald Anchor glow, each with its own slow pulse. With Coloured light on, they light their surroundings in their colour.
+option.LAMP_GLOW=Electric lamp glow
+option.LAMP_GLOW.comment=How much the carbon and tungsten bulbs (the filament is the brightest spot), the fluorescent tube, the LED panel, the Quantum Dot Lamps, the status lights of the Domed Greenhouse and Breaker Panel and the Flight Computer screen glow. Only the lit part glows; socket, cord and fitting stay normal.
+option.ORBIT_EARTHSHINE=Earthshine in orbit
+option.ORBIT_EARTHSHINE.comment=Diffuse blue light the Earth sends back to the space station, from the sunlit part of the Earth right below. 1 = physical (at most about 26% of direct sunlight, on faces turned to the Earth). It fades before the Sun does, and in the Earth's shadow everything goes dark.
 option.PROJECTILE_LIGHT=Plasma balls cast light
 option.PROJECTILE_LIGHT.comment=Fusion plasma balls (8 blocks) and antimatter balls (12 blocks) light their surroundings while flying. The light does not pass through blocks. Needs Coloured light.
 option.PROJECTILE_LIGHT_STRENGTH=Plasma ball light strength

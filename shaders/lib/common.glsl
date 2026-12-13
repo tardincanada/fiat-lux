@@ -49,6 +49,75 @@ uniform float waterSwamp;    // pântano -> D3
 uniform float snowFall;      // 1 onde a precipitação é neve
 uniform float waterMud;      // selva/savana/badlands -> D4
 
+// ---------- Órbita da Terra (DIM_ORBIT, P32 do mod; DIM_MOON também vem definido) ----------
+// A estação não gira: a Terra dá uma volta em torno dela a cada órbita (110400 ticks) e o Sol quase
+// não se mexe (1 volta em 365 dias do jogo). Fórmulas iguais às do mod (orbit/OrbitMath.java), com
+// t = worldDay * 24000 + worldTime. O Sol do Iris não serve aqui (a dimensão não tem fixed_time):
+// a luz, a direção da sombra e o mapa de sombras seguem a direção S de verdade.
+#ifdef DIM_ORBIT
+uniform int worldTime;
+uniform int worldDay;
+uniform mat4 shadowModelViewInverse;
+#define ORBIT_EARTH_RADIUS_COS 0.34202 // cos 70°: a Terra ocupa 70° de raio no céu
+vec3 orbitEarthDir() {
+    // 23 dias de 24000 = 5 órbitas exatas: o resto por 23 mantém a conta inteira e precisa
+    int tE = ((worldDay % 23) * 24000 + worldTime) % 110400;
+    float th = 6.2831853 * float(tE) / 110400.0;
+    return vec3(sin(th), 0.0, -cos(th));
+}
+vec3 orbitSunDir() {
+    int tS = (worldDay % 365) * 24000 + worldTime;
+    float b = radians(70.0) + 6.2831853 * float(tS) / 8760000.0;
+    const float c15 = 0.96593, s15 = 0.25882;
+    return vec3(c15 * sin(b), s15, -c15 * cos(b));
+}
+// 1 ao Sol, 0 na sombra da Terra; crepúsculo de 1° (uns 8 s), como o mod
+float orbitDay() {
+    float ang = degrees(acos(clamp(dot(orbitSunDir(), orbitEarthDir()), -1.0, 1.0)));
+    return clamp((ang - 70.0 + 0.5) / 1.0, 0.0, 1.0);
+}
+// fator de forma de uma placa de normal n vendo a calota da Terra a 400 km (horizonte a 70°)
+float orbitEarthView(vec3 n) {
+    float cb = clamp(dot(n, orbitEarthDir()), -1.0, 1.0);
+    const float H = 1.0641778;          // 1 / sin 70°
+    const float x = 0.36397023;         // sqrt(H^2 - 1)
+    if (cb >= 0.93969) return cb;       // beta <= 20°
+    if (cb <= -0.93969) return 0.0;     // beta >= 160°
+    float sb = sqrt(max(1.0 - cb * cb, 1e-6));
+    float y = clamp(-x * cb / sb, -1.0, 1.0);
+    float sy = sqrt(max(1.0 - y * y, 0.0));
+    float F = (cb * acos(y) - x * sb * sy) / (3.14159265 * H * H) + atan(sb * sy / x) / 3.14159265;
+    return max(F * H * H, 0.0);
+}
+// matriz de sombra montada pela direção S. Guarda o deslocamento de "encaixe" que o Iris põe na dele
+// (para a sombra não tremer ao andar) e a distância de 100 blocos até o plano da sombra.
+mat4 orbitShadowMV() {
+    vec3 S = orbitSunDir();
+    vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), S));
+    vec3 Y = cross(S, X);
+    mat3 Ro = transpose(mat3(X, Y, S));
+    mat3 Ri = mat3(shadowModelView);
+    vec3 snap = transpose(Ri) * (shadowModelView[3].xyz - vec3(0.0, 0.0, -100.0));
+    mat4 m = mat4(Ro);
+    m[3] = vec4(Ro * snap + vec3(0.0, 0.0, -100.0), 1.0);
+    return m;
+}
+mat4 orbitShadowMVInv() {
+    mat4 m = orbitShadowMV();
+    mat3 Rt = transpose(mat3(m));
+    mat4 inv = mat4(Rt);
+    inv[3] = vec4(-(Rt * m[3].xyz), 1.0);
+    return inv;
+}
+// passa um vértice do espaço de sombra do Iris para o da órbita (shadow.vsh)
+vec4 orbitFromIrisShadow(vec4 v) { return orbitShadowMV() * (shadowModelViewInverse * v); }
+// daqui em diante todo o pack usa o Sol de verdade
+#define shadowModelView orbitShadowMV()
+#define shadowModelViewInverse orbitShadowMVInv()
+#define shadowLightPosition (mat3(gbufferModelView) * orbitSunDir() * 100.0)
+#define sunPosition (mat3(gbufferModelView) * orbitSunDir() * 100.0)
+#endif
+
 // IDs vindos de block.properties
 #define ID_EMISSIVE    10000
 #define ID_FOLIAGE     10001
@@ -74,6 +143,16 @@ uniform float waterMud;      // selva/savana/badlands -> D4
 #define ID_ASSEMBLY_FIELD   10224 // Assimilador de Matéria aceso: só a janela (P24)
 #define ID_TELEPORT_FIELD   10225 // Placa de Teleporte pronta: anéis e centro do topo (P25)
 #define ID_EMERALD_ANCHOR   10226 // Âncoras de Esmeralda ligadas: runas e veios verdes (P26)
+#define ID_LAMP_FIRST 10227 // P27, P29 a P32: estufa, lâmpadas elétricas, pontos quânticos, nanorreparo, tela
+#define ID_LAMP_LAST  10253
+// cor sRGB da face acesa das Lâmpadas de Pontos Quânticos (P30), na ordem dos IDs 10236..10251
+vec3 quantumDotSrgb(int i) {
+    const vec3 c[16] = vec3[16](vec3(250, 250, 255), vec3(255, 140, 30), vec3(235, 60, 220), vec3(110, 190, 255),
+        vec3(255, 235, 40), vec3(140, 255, 40), vec3(255, 140, 190), vec3(170, 170, 180), vec3(215, 215, 222),
+        vec3(30, 230, 230), vec3(150, 60, 255), vec3(50, 80, 255), vec3(200, 120, 60), vec3(40, 220, 60),
+        vec3(255, 30, 30), vec3(110, 50, 255));
+    return c[clamp(i, 0, 15)] / 255.0;
+}
 #define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
 bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
 // líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
@@ -338,6 +417,37 @@ vec4 lightSourceColor(int id) {
     if (id == 10224) return vec4(0.667, 1.00, 0.941, 0.0); // assembly_field: campo do Assimilador de Matéria (170, 255, 240)
     if (id == 10225) return vec4(0.784, 0.588, 1.00, 0.0); // teleport_field: Placa de Teleporte pronta (200, 150, 255)
     if (id == 10226) return vec4(0.353, 1.00, 0.588, 0.0); // emerald_anchor: Âncora de Esmeralda ligada (90, 255, 150)
+    // P27: luzinhas de estado da Estufa de Cúpula (cor pelo estado lamp=)
+    if (id == 10227) return vec4(0.188, 1.000, 0.376, 0.0); // greenhouse_lamp verde (48, 255, 96)
+    if (id == 10228) return vec4(1.000, 0.125, 0.125, 0.0); // greenhouse_lamp vermelha (255, 32, 32)
+    if (id == 10229) return vec4(1.000, 0.816, 0.125, 0.0); // greenhouse_lamp amarela (255, 208, 32)
+    // P29: lâmpadas elétricas, da mais quente à mais fria, e a luzinha do Quadro de Luz
+    if (id == 10230) return vec4(1.000, 0.620, 0.314, 0.0); // carbon_bulb: filamento de carvão, ~2000 K (255, 158, 80)
+    if (id == 10231) return vec4(1.000, 0.839, 0.627, 0.0); // tungsten_bulb: tungstênio, ~2700 K (255, 214, 160)
+    if (id == 10232) return vec4(0.894, 0.949, 1.000, 0.0); // fluorescent_light: ~4100 K, levemente verde-azulada (228, 242, 255)
+    if (id == 10233) return vec4(0.965, 0.976, 1.000, 0.0); // led_panel: branco neutro ~5000 K (246, 249, 255)
+    if (id == 10234) return vec4(0.314, 0.878, 0.353, 0.0); // breaker_panel status=green (0x50E05A)
+    if (id == 10235) return vec4(1.000, 0.784, 0.157, 0.0); // breaker_panel status=yellow (0xFFC828)
+    // P30: pontos quânticos emitem numa faixa estreita: a cor sugerida vai para o espaço linear (mais
+    // saturada que as outras luzes, que usam a cor sRGB direto), para a sala ficar da cor de verdade
+    if (id == 10236) return vec4(0.957, 0.957, 1.000, 0.0); // quantum_dot_white (250, 250, 255)
+    if (id == 10237) return vec4(1.000, 0.267, 0.009, 0.0); // quantum_dot_orange (255, 140, 30)
+    if (id == 10238) return vec4(1.000, 0.050, 0.865, 0.0); // quantum_dot_magenta (235, 60, 220)
+    if (id == 10239) return vec4(0.157, 0.523, 1.000, 0.0); // quantum_dot_light_blue (110, 190, 255)
+    if (id == 10240) return vec4(1.000, 0.836, 0.017, 0.0); // quantum_dot_yellow (255, 235, 40)
+    if (id == 10241) return vec4(0.267, 1.000, 0.017, 0.0); // quantum_dot_lime (140, 255, 40)
+    if (id == 10242) return vec4(1.000, 0.267, 0.523, 0.0); // quantum_dot_pink (255, 140, 190)
+    if (id == 10243) return vec4(0.882, 0.882, 1.000, 0.0); // quantum_dot_gray (170, 170, 180)
+    if (id == 10244) return vec4(0.932, 0.932, 1.000, 0.0); // quantum_dot_light_gray (215, 215, 222)
+    if (id == 10245) return vec4(0.011, 1.000, 1.000, 0.0); // quantum_dot_cyan (30, 230, 230)
+    if (id == 10246) return vec4(0.311, 0.041, 1.000, 0.0); // quantum_dot_purple (150, 60, 255)
+    if (id == 10247) return vec4(0.028, 0.078, 1.000, 0.0); // quantum_dot_blue (50, 80, 255)
+    if (id == 10248) return vec4(1.000, 0.325, 0.071, 0.0); // quantum_dot_brown (200, 120, 60)
+    if (id == 10249) return vec4(0.024, 1.000, 0.057, 0.0); // quantum_dot_green (40, 220, 60)
+    if (id == 10250) return vec4(1.000, 0.009, 0.009, 0.0); // quantum_dot_red (255, 30, 30)
+    if (id == 10251) return vec4(0.157, 0.028, 1.000, 0.0); // quantum_dot_black (110, 50, 255)
+    if (id == 10252) return vec4(0.588, 0.824, 1.000, 0.0); // nanite_swarm: enxame da Estação de Nanorreparo (150, 210, 255)
+    if (id == 10253) return vec4(0.588, 0.784, 1.000, 0.0); // display_screen: tela do Computador de Voo (150, 200, 255)
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }
