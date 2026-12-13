@@ -50,10 +50,10 @@ uniform float snowFall;      // 1 onde a precipitação é neve
 uniform float waterMud;      // selva/savana/badlands -> D4
 
 // ---------- Órbita da Terra (DIM_ORBIT, P32 do mod; DIM_MOON também vem definido) ----------
-// A estação não gira: a Terra dá uma volta em torno dela a cada órbita (110400 ticks) e o Sol quase
-// não se mexe (1 volta em 365 dias do jogo). Fórmulas iguais às do mod (orbit/OrbitMath.java), com
-// t = worldDay * 24000 + worldTime. O Sol do Iris não serve aqui (a dimensão não tem fixed_time):
-// a luz, a direção da sombra e o mapa de sombras seguem a direção S de verdade.
+// A estação não gira: a Terra dá uma volta em torno dela a cada órbita (110400 ticks) e o Sol fica
+// parado (P33; antes dava 1 volta em 365 dias do jogo). Fórmulas iguais às do mod (orbit/OrbitMath.java), com
+// t = worldDay * 24000 + worldTime. Desde a 3.103.2 a dimensão tem fixed_time 813, e com o sunPathRotation 51.92
+// (settings.glsl) o Sol do Iris cai exatamente em S; a matriz montada aqui continua igual à do Iris.
 #ifdef DIM_ORBIT
 uniform int worldTime;
 uniform int worldDay;
@@ -66,8 +66,9 @@ vec3 orbitEarthDir() {
     return vec3(sin(th), 0.0, -cos(th));
 }
 vec3 orbitSunDir() {
-    int tS = (worldDay % 365) * 24000 + worldTime;
-    float b = radians(70.0) + 6.2831853 * float(tS) / 8760000.0;
+    // P33 (Elementar 3.103.2): o Sol ficou parado (não dá mais a volta de 365 dias), a 70° de rumo e 15° de altura,
+    // para coincidir sempre com o Sol do Iris (fixed_time 813 + sunPathRotation 51.92)
+    const float b = 1.2217305; // 70°
     const float c15 = 0.96593, s15 = 0.25882;
     return vec3(c15 * sin(b), s15, -c15 * cos(b));
 }
