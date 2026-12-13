@@ -20,9 +20,13 @@ flat out int glowKind; // 1 = plasma do Tokamak, 2 = meteoro, 3 = foguete, 4 = e
                        // 6 = lava de Io, 7 = fungo com brilho fraco, 8 = bola de plasma de fusão,
                        // 9 = bola de antimatéria, 10 = clarão do tiro,
                        // 11 = janela do Separador Elementar, 12 = Assimilador, 13 = Placa de Teleporte,
-                       // 14 = Âncora de Esmeralda
+                       // 14 = Âncora de Esmeralda,
+                       // 100 + n = lâmpadas e luzinhas do ID de luz 10227 + n (P27, P29 a P32)
 #ifdef PROGRAM_ENTITIES
 uniform int entityId;
+#endif
+#ifdef PROGRAM_BLOCK
+uniform int blockEntityId;
 #endif
 #ifdef PROGRAM_ENTITIES_TRANSLUCENT
 flat out int isSlime;
@@ -63,7 +67,12 @@ void main() {
     if (id == ID_ASSEMBLY_FIELD)   glowKind = 12;
     if (id == ID_TELEPORT_FIELD)   glowKind = 13;
     if (id == ID_EMERALD_ANCHOR)   glowKind = 14;
+    if (id >= ID_LAMP_FIRST && id <= ID_LAMP_LAST) glowKind = 100 + id - ID_LAMP_FIRST;
     if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
+    #ifdef PROGRAM_BLOCK
+    // P27: as luzinhas da Estufa de Cúpula são desenhadas pelo renderizador da base (entidade de bloco)
+    if (blockEntityId >= 10227 && blockEntityId <= 10229) glowKind = 100 + blockEntityId - ID_LAMP_FIRST;
+    #endif
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
     if (entityId == ID_ROCKET)  glowKind = 3;
@@ -200,6 +209,54 @@ void main() {
             lid = ID_EMERALD_ANCHOR;
         }
         emissive = toLinear(mix(albedo.rgb, lightSourceColor(lid).rgb, 0.3)) * mask * pulse * EMISSIVE_STRENGTH * FICTION_GLOW;
+    }
+    if (glowKind >= 100) {
+        // P27, P29 a P32: só a parte acesa de cada textura brilha. As regras vêm das cores das texturas
+        // do mod (sRGB, sem a cor do vértice); o soquete, o fio, a calha e a moldura ficam normais.
+        vec3 t = texture(gtexture, texcoord).rgb;
+        float tl = dot(t, vec3(0.299, 0.587, 0.114));
+        int lid = ID_LAMP_FIRST + glowKind - 100;
+        float mask = 0.0, k = LAMP_GLOW;
+        if (lid <= 10229) {
+            // luzinha da estufa: textura branca tingida pelo renderizador (cor forte no vértice), em luz máxima.
+            // A cúpula e a planta dentro dela não têm vértice colorido tão saturado.
+            float gs = (max(glcolor.r, max(glcolor.g, glcolor.b)) - min(glcolor.r, min(glcolor.g, glcolor.b)))
+                     / max(max(glcolor.r, max(glcolor.g, glcolor.b)), 1e-3);
+            mask = smoothstep(0.45, 0.65, gs) * smoothstep(0.82, 0.9, tl) * smoothstep(0.9, 0.97, min(lmcoord.x, lmcoord.y));
+        } else if (lid == 10230 || lid == 10231) {
+            // bulbo de carvão / tungstênio: o vidro aceso (laranja ou creme) brilha; o filamento é o ponto quente
+            float glass = smoothstep(0.70, 0.76, t.r) * smoothstep(lid == 10230 ? 0.15 : 0.12, lid == 10230 ? 0.22 : 0.18, t.r - t.b);
+            float hot = smoothstep(0.92, 0.97, tl);
+            mask = max(glass, hot) * (1.0 + 1.5 * hot);
+        } else if (lid == 10232) {
+            // tubo fluorescente: o tubo inteiro, por igual (a calha é um pouco mais escura)
+            mask = smoothstep(0.905, 0.925, tl);
+        } else if (lid == 10233) {
+            mask = smoothstep(0.95, 0.97, tl); // face do painel LED
+        } else if (lid == 10234 || lid == 10235) {
+            // um pixel só, a luzinha do Quadro de Luz
+            vec3 c = lid == 10234 ? vec3(80.0, 230.0, 90.0) / 255.0 : vec3(255.0, 200.0, 40.0) / 255.0;
+            vec3 d = abs(t - c);
+            mask = 1.0 - smoothstep(0.02, 0.05, max(d.r, max(d.g, d.b)));
+        } else if (lid <= 10251) {
+            // pontos quânticos: a cor exata da face acesa e os pontos brancos; a moldura e a calha não
+            vec3 d = abs(t - quantumDotSrgb(lid - 10236));
+            mask = max(1.0 - smoothstep(0.004, 0.012, max(d.r, max(d.g, d.b))), smoothstep(0.97, 0.99, min(t.r, min(t.g, t.b))));
+        } else if (lid == 10252) {
+            // Estação de Nanorreparo: disco azul-claro e os pontinhos brancos dele (ecf4ff; a borda da moldura
+            // é edf5ff, um tom acima). Cada pontinho cintila sozinho, como um enxame se mexendo.
+            vec3 d = abs(t - vec3(236.0, 244.0, 255.0) / 255.0);
+            float dots = 1.0 - smoothstep(0.0015, 0.003, max(d.r, max(d.g, d.b)));
+            mask = max(smoothstep(0.18, 0.26, t.b - t.r) * step(0.3, t.b), dots);
+            vec3 cell = floor(worldPos * 16.0 + 0.001);
+            float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719)) + floor(frameTimeCounter * 9.0) * 0.37) * 43758.5453);
+            mask *= 0.70 + 0.45 * h + 0.08 * sin(frameTimeCounter * 3.1);
+            k = FICTION_GLOW;
+        } else {
+            // Computador de Voo: só os traços azuis e verdes da tela
+            mask = smoothstep(0.25, 0.35, max(t.g, t.b) - t.r) * smoothstep(0.55, 0.7, max(t.g, t.b));
+        }
+        emissive = toLinear(albedo.rgb) * mask * EMISSIVE_STRENGTH * k;
     }
     if (glowKind == 8 || glowKind == 9) {
         // bolas do P22: a textura já tem o miolo branco e a borda colorida; tudo brilha, puxado para a

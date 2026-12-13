@@ -4,7 +4,9 @@
 #include "/lib/shadows.glsl"
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
-uniform mat4 shadowModelViewInverse;
+#ifndef DIM_ORBIT
+uniform mat4 shadowModelViewInverse; // na órbita vem do common.glsl (matriz do Sol de verdade)
+#endif
 out vec2 texcoord;
 out vec4 glcolor;
 flat out int isWater;
@@ -31,11 +33,15 @@ void main() {
     glcolor = gl_Color;
     int id = int(mc_Entity.x + 0.5);
     vec4 sView = gl_ModelViewMatrix * gl_Vertex;
+    #ifdef DIM_ORBIT
+    sView = orbitFromIrisShadow(sView); // órbita: o mapa de sombras é visto da direção S do mod (P32)
+    #endif
+    vec4 sView0 = sView; // antes do vento (voxels da luz colorida e bolas de plasma)
     #ifdef WAVING_FOLIAGE
     float wamt = windAmount(id, texcoord.y < mc_midTexCoord.y);
     if (wamt > 0.0) {
         vec3 wfeet = mat3(shadowModelViewInverse) * sView.xyz + shadowModelViewInverse[3].xyz;
-        sView.xyz += mat3(gl_ModelViewMatrix) * windOffset(wfeet + cameraPosition, wamt);
+        sView.xyz += mat3(shadowModelView) * windOffset(wfeet + cameraPosition, wamt);
     }
     #endif
     gl_Position = gl_ProjectionMatrix * sView;
@@ -46,7 +52,7 @@ void main() {
 
     #ifdef DYN_LIGHTS_ON
     if (isBolt == 1 && gl_VertexID % 4 == 0) {
-        vec3 bView = (gl_ModelViewMatrix * gl_Vertex).xyz;
+        vec3 bView = sView0.xyz;
         vec3 bFeet = mat3(shadowModelViewInverse) * bView + shadowModelViewInverse[3].xyz;
         ivec3 cell = clamp(ivec3(floor(bFeet + fract(cameraPosition))) + 512, ivec3(0), ivec3(1023));
         uint type = entityId == ID_FUSION_BOLT ? 1u : (entityId == ID_ANTIMATTER_ORB ? 2u : 3u);
@@ -63,7 +69,7 @@ void main() {
     bool terrain = renderStage == MC_RENDER_STAGE_TERRAIN_SOLID || renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT
                 || renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED || renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT;
     if (terrain && gl_VertexID % 4 == 0) {
-        vec3 shadowView = (gl_ModelViewMatrix * gl_Vertex).xyz;
+        vec3 shadowView = sView0.xyz;
         vec3 feet = mat3(shadowModelViewInverse) * shadowView + shadowModelViewInverse[3].xyz;
         vec3 center = feet + at_midBlock.xyz / 64.0 + fract(cameraPosition);
         ivec3 v = ivec3(floor(center)) + VOX_SIZE / 2;

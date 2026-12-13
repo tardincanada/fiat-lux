@@ -18,6 +18,10 @@ vec3 getLightColor() {
     #ifdef DIM_MERCURY
     return vec3(1.0, 0.99, 0.97) * SUN_BRIGHTNESS * MERCURY_SUN * smoothstep(-0.01, 0.02, h);
     #endif
+    #ifdef DIM_ORBIT
+    // órbita (P32): Sol fora do ar, branco, com a força do Sol na Lua; some na sombra da Terra
+    return vec3(1.0, 0.98, 0.96) * MOON_SUN_BOOST * SUN_BRIGHTNESS * orbitDay();
+    #endif
     #ifdef DIM_MOON
     // sol sem atmosfera: branco, sem avermelhar perto do horizonte, e some só quando se põe
     vec3 sunAirless = vec3(1.0, 0.97, 0.93) * MOON_SUN_BOOST;
@@ -71,6 +75,10 @@ vec3 getLightColor() {
 // Luz ambiente = a cor do céu que o observador vê (zênite + horizonte).
 // Céu azul deixa a sombra azulada; céu cinza deixa a luz difusa e neutra; no pôr do sol, alaranjada.
 vec3 getAmbientColor() {
+    #ifdef DIM_ORBIT
+    // órbita: não há chão em volta; fora da luz da Terra (somada à parte) só um resto das estrelas
+    return vec3(0.0012, 0.0012, 0.0016) * MOON_SHADOW_FILL * AMBIENT_STRENGTH;
+    #endif
     #ifdef DIM_MOON
     // céu preto não ilumina: só um resto de luz rebatida pelas montanhas e crateras em volta
     return vec3(0.0045, 0.0045, 0.0050) * MOON_SHADOW_FILL * AMBIENT_STRENGTH;
@@ -281,13 +289,27 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
     #endif
     vec3 ambient = (getAmbientColor() * mix(0.45, 1.0, skyF) + bounce * (1.0 - skyF))
                  * (lm.y * lm.y * 0.85 + lm.y * 0.15) + vec3(MIN_LIGHT);
+    #ifdef DIM_ORBIT
+    bounce = vec3(0.0); // nada de chão embaixo: o que vem de baixo é a luz da Terra (abaixo)
+    #endif
     #if defined DIM_MOON && !defined DIM_MERCURY
     // luz do planeta parado no céu (só se nota na sombra): azulada da Terra na Lua, alaranjada de
     // Júpiter nas luas dele (forte em Io, quase nada em Calisto), amarelada de Saturno em Encélado
     {
         vec3 nW = (mat == MAT_FOLIAGE) ? vec3(0.0, 1.0, 0.0) : worldN;
+        #ifdef DIM_ORBIT
+        // P32: luz difusa da Terra azul uniforme (albedo de Bond 0,30) = Sol x albedo x 0,88 x cos(zeta) x G(beta).
+        // zeta = ângulo do Sol no chão logo abaixo da estação (cos zeta = -S.E); G = fator de forma da
+        // calota de 20° que a estação vê. Some antes do Sol (o chão escurece antes). Sem sombra projetada:
+        // a luz do céu do lightmap impede que ela entre na estação além das janelas.
+        float cosZ = max(-dot(orbitSunDir(), orbitEarthDir()), 0.0);
+        float g = (mat == MAT_FOLIAGE) ? 0.5 : orbitEarthView(nW);
+        ambient += vec3(1.0, 0.98, 0.96) * MOON_SUN_BOOST * SUN_BRIGHTNESS * ORBIT_EARTH_ALBEDO * 0.88
+                 * cosZ * g * ORBIT_EARTHSHINE * lm.y;
+        #else
         float e = max(dot(nW, planetShineDir()), 0.0) * 0.8 + 0.2;
         ambient += PLANET_SHINE_COLOR * PLANET_SHINE_K * e * (lm.y * lm.y);
+        #endif
     }
     #endif
     float hand = handLight(viewPos);

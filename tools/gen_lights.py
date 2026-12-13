@@ -18,6 +18,16 @@ KIND_ID = {
     'indicator_lamp': 10218, 'fusion_plasma': 10219,
     'shield_aurora': 10220, 'annihilation': 10221, 'silicate_lava': 10222,
     'separator_plasma': 10223, 'assembly_field': 10224, 'teleport_field': 10225, 'emerald_anchor': 10226,
+    'greenhouse_lamp': 10227, 'carbon_bulb': 10230, 'tungsten_bulb': 10231, 'fluorescent_light': 10232,
+    'led_panel': 10233, 'breaker_panel': 10234,
+    **{'quantum_dot_' + c: 10236 + i for i, c in enumerate(['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'])},
+    'nanite_swarm': 10252, 'display_screen': 10253,
+}
+# tipos cuja cor depende do estado do bloco: cada estado ganha o seu ID (P27 e P29)
+STATE_ID = {
+    'periodic_elements:greenhouse_base:lamp=green': 10227, 'periodic_elements:greenhouse_base:lamp=red': 10228,
+    'periodic_elements:greenhouse_base:lamp=yellow': 10229,
+    'periodic_elements:breaker_panel:status=green': 10234, 'periodic_elements:breaker_panel:status=yellow': 10235,
 }
 BEGIN, END = '# >>> lights.json (gerado por tools/gen_lights.py, não edite à mão)', '# <<< lights.json'
 
@@ -56,7 +66,8 @@ def section(entries, prefix, protected):
     for e in entries:
         t = e['id'] if prefix == 'item' else token(e)
         if t in protected: continue
-        by.setdefault(KIND_ID[e['kind']], []).append((t, e['kind']))
+        i = STATE_ID.get(t, KIND_ID[e['kind']])
+        by.setdefault(i, []).append((t, e['kind'] + (' ' + e['state'] if i in STATE_ID.values() and e.get('state') else '')))
     out = [BEGIN]
     for i in sorted(by):
         out.append('# %d = %s' % (i, by[i][0][1]))
