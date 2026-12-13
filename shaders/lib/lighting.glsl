@@ -124,6 +124,8 @@ uniform usampler3D voxelSampler; // mapa 3D de blocos (também usado pelas bolas
 // passar. Sem a luz colorida, só pontos com o céu quase todo aberto (lado de fora) recebem a luz.
 float orbitEarthVisible(vec3 feet, vec3 worldN, float skyl) {
     #ifdef COLORED_LIGHTS_ON
+    // sem o mapa 3D de verdade (imagem não criada pelo Iris), os raios não acham parede nenhuma
+    if (textureSize(voxelSampler, 0) != VOX_SIZE) return smoothstep(0.85, 1.0, skyl);
     vec3 E = orbitEarthDir();
     vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), E));
     vec3 B = cross(E, T);
@@ -196,6 +198,10 @@ vec3 dynPointLight(vec3 feet, vec3 worldN, vec3 pos, float range, vec3 color) {
 
 vec3 dynamicLights(vec3 feet, vec3 worldN) {
     vec3 sum = vec3(0.0);
+    // Se o Iris não criou as imagens (opção "Luz colorida" invisível para ele), estes samplers leem
+    // uma textura qualquer: cada vaga parecia uma bola de plasma colada na câmera, uma luz que
+    // acompanhava o jogador. Só lê as listas quando elas têm o tamanho certo.
+    if (textureSize(dynLightSampler, 0) != ivec2(DYN_SLOTS, 1) || textureSize(voxelSampler, 0) != VOX_SIZE) return sum;
     for (int i = 0; i < DYN_SLOTS; i++) {
         vec4 b = texelFetch(dynLightSampler, ivec2(i, 0), 0);
         if (b.w < 0.5) break;
@@ -204,6 +210,7 @@ vec3 dynamicLights(vec3 feet, vec3 worldN) {
         else                sum += dynPointLight(feet, worldN, b.xyz, MUZZLE_FLASH_RANGE, toLinear(MUZZLE_FLASH_COLOR) * 1.5);
     }
     #ifdef FLASH_ON
+    if (textureSize(flashSampler, 0) == ivec2(FLASH_SLOTS, 1))
     for (int i = 0; i < FLASH_SLOTS; i++) {
         vec4 f = texelFetch(flashSampler, ivec2(i, 0), 0);
         if (f.w < 0.5) continue;
@@ -225,7 +232,7 @@ vec4 blockLightTint(vec3 feet, vec3 worldN, out float arc) {
     #ifdef COLORED_LIGHTS_ON
     vec3 rel = feet + fract(cameraPosition) + worldN * 0.6 + vec3(VOX_SIZE / 2);
     vec3 uv = rel / vec3(VOX_SIZE);
-    if (all(greaterThan(uv, vec3(0.0))) && all(lessThan(uv, vec3(1.0)))) {
+    if (all(greaterThan(uv, vec3(0.0))) && all(lessThan(uv, vec3(1.0))) && textureSize(floodSamplerA, 0) == VOX_SIZE) {
         vec4 f = (frameCounter % 2 == 0) ? texture(floodSamplerB, uv) : texture(floodSamplerA, uv);
         float m = max(f.r, max(f.g, f.b));
         // perto da borda do volume volta aos poucos para a cor padrão
