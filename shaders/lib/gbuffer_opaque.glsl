@@ -32,6 +32,11 @@ uniform int blockEntityId;
 flat out int isSlime;
 out vec3 vViewPos;
 #endif
+#ifdef PROGRAM_TERRAIN
+// para o geometry shader (gbuffers_terrain.gsh): folhas dos dois lados
+out vec3 gViewPos;
+flat out int gLeaf;
+#endif
 
 void main() {
     gl_Position = taaJitter((gl_ProjectionMatrix * (gl_ModelViewMatrix * gl_Vertex)));
@@ -58,6 +63,10 @@ void main() {
         viewPos += mat3(gbufferModelView) * wo;
         gl_Position = taaJitter(gl_ProjectionMatrix * vec4(viewPos, 1.0));
     }
+    #endif
+    #ifdef PROGRAM_TERRAIN
+    gViewPos = viewPos;
+    gLeaf = id == ID_LEAVES ? 1 : 0;
     #endif
     matId = idToMaterial(id);
     cherenkov = cherenkovLevels(id);
@@ -87,10 +96,81 @@ void main() {
 }
 #endif
 
+#if defined GSH && defined PROGRAM_TERRAIN
+// Folhas dos dois lados. O Minecraft desenha cada face de folha só de um lado (o de fora do bloco) e a
+// placa de vídeo descarta o lado de trás. Olhando uma árvore, os vãos das folhas da frente mostram o
+// céu onde deveriam aparecer as folhas do outro lado (as faces delas apontam para longe da câmera).
+// Aqui cada triângulo de folha sai duas vezes: o original e uma cópia com a ordem dos vértices
+// invertida e a normal virada, que a placa desenha quando o original está de costas.
+// A cópia fica um pouco mais longe da câmera (cresce com a distância, por causa da precisão do
+// depth), para não brigar com a face do bloco vizinho que está no mesmo plano.
+// Só vale onde o Sodium manda as faces: com "Use Block Face Culling" ligado, ele nem envia as faces
+// que apontam para longe da câmera em seções inteiras (16x16x16), e essas continuam faltando.
+layout(triangles) in;
+layout(triangle_strip, max_vertices = 6) out;
+
+in vec2 texcoord[];
+in vec2 lmcoord[];
+in vec4 glcolor[];
+in vec3 normal[];
+in vec3 worldPos[];
+flat in int matId[];
+flat in vec2 cherenkov[];
+flat in int glowKind[];
+in vec3 gViewPos[];
+flat in int gLeaf[];
+
+out vec2 fTexcoord;
+out vec2 fLmcoord;
+out vec4 fGlcolor;
+out vec3 fNormal;
+out vec3 fWorldPos;
+flat out int fMatId;
+flat out vec2 fCherenkov;
+flat out int fGlowKind;
+
+void emitCopy(int i, bool back) {
+    fTexcoord = texcoord[i]; fLmcoord = lmcoord[i]; fGlcolor = glcolor[i];
+    fWorldPos = worldPos[i]; fMatId = matId[i]; fCherenkov = cherenkov[i]; fGlowKind = glowKind[i];
+    if (back) {
+        fNormal = -normal[i];
+        float d = length(gViewPos[i]);
+        vec3 vp = gViewPos[i] * (1.0 + 3e-4 + d * 2e-6);
+        gl_Position = taaJitter(gbufferProjection * vec4(vp, 1.0));
+    } else {
+        fNormal = normal[i];
+        gl_Position = gl_in[i].gl_Position;
+    }
+    EmitVertex();
+}
+
+void main() {
+    for (int i = 0; i < 3; i++) emitCopy(i, false);
+    EndPrimitive();
+    #ifdef DOUBLE_SIDED_LEAVES
+    if (gLeaf[0] == 1) {
+        emitCopy(0, true); emitCopy(2, true); emitCopy(1, true); // ordem invertida = lado de trás
+        EndPrimitive();
+    }
+    #endif
+}
+#endif
+
 #ifdef FSH
 uniform sampler2D gtexture;
 uniform vec4 entityColor;
 
+#ifdef PROGRAM_TERRAIN
+// no terreno as entradas vêm do geometry shader, que não pode repetir os nomes de entrada na saída
+#define texcoord fTexcoord
+#define lmcoord fLmcoord
+#define glcolor fGlcolor
+#define normal fNormal
+#define worldPos fWorldPos
+#define matId fMatId
+#define cherenkov fCherenkov
+#define glowKind fGlowKind
+#endif
 in vec2 texcoord;
 in vec2 lmcoord;
 in vec4 glcolor;
