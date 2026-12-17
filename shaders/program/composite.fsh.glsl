@@ -127,6 +127,10 @@ vec3 traceReflection(vec3 viewPos, vec3 n, vec3 fallback) {
             }
             vec3 hs = viewToScreen(b);
             vec2 edge = smoothstep(0.0, 0.08, hs.xy) * smoothstep(0.0, 0.08, 1.0 - hs.xy);
+            // acertou outra superfície de água: em colortex0 ela ainda é transparente (a cor da
+            // água vem da absorção, mais abaixo), então ali só há o fundo cru, nítido e sem
+            // absorção. O que uma onda reflete ali é, na prática, o céu.
+            if (texture(colortex4, hs.xy).a > 0.5) return fallback;
             vec3 hitC = texture(colortex0, hs.xy).rgb;
             // o que é refletido ainda não tem névoa (ela é aplicada mais abaixo, neste mesmo
             // passe): aplica a do caminho objeto -> superfície, senão montanhas enevoadas
