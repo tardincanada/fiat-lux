@@ -16,6 +16,94 @@ in vec2 texcoord;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outEmissive;
 
+// Névoa (fora d'água): fração 0..1 que a névoa cobre num caminho de luz de comprimento dist.
+float airFogF(float dist) {
+    #ifdef DIM_MOON
+    // Lua: sem ar, sem névoa nem perspectiva atmosférica. Só a borda da distância de
+    // renderização some no preto do céu, para os chunks não aparecerem cortados.
+    return smoothstep(far * 0.93, far, dist);
+    #elif defined DIM_TITAN
+    // Titã: névoa laranja grossa de tolinas (ar de nitrogênio a 1,5 atm). O horizonte some a
+    // umas centenas de blocos; na chuva de metano fecha mais. A cor é a do céu atrás do objeto.
+    float f = 1.0 - exp(-dist * 0.008 * TITAN_HAZE * (1.0 + 0.8 * rainStrength));
+    f = max(f, smoothstep(far * 0.85, far, dist));
+    return clamp(f, 0.0, 1.0);
+    #elif defined DIM_VENUS
+    // Vênus: névoa amarelada leve de dia (ar denso, 1 atm), que puxa para a cor do céu
+    float f = smoothstep(far * 0.5, far, dist) * 0.85;
+    f = max(f, (1.0 - exp(-dist * 0.004)) * VENUS_HAZE);
+    f = max(f, smoothstep(far * 0.9, far, dist));
+    return clamp(f, 0.0, 1.0);
+    #elif defined DIM_MARS
+    // Marte: névoa cor de caramelo (a cor do céu atrás do objeto), que começa mais longe que na
+    // Terra num dia limpo. Na tempestade de poeira ela fica marrom e grossa.
+    float storm = marsStorm();
+    float start = min(far * 0.55 * MARS_FOG_DISTANCE, far * 0.95);
+    float f = smoothstep(start, far, dist) * 0.9;
+    f = max(f, 1.0 - exp(-dist * 0.0025 / MARS_FOG_DISTANCE));
+    f = max(f, storm * (1.0 - exp(-dist * mix(0.008, 0.045, smoothstep(0.45, 1.0, storm)))));
+    f = max(f, smoothstep(far * 0.9, far, dist)); // borda da distância de renderização some no céu
+    return clamp(f, 0.0, 1.0);
+    #else
+    // começa mais longe em ar seco (Leve), bem perto em Densa
+    float altClear = 1.0 - ALT_FOG_CLEAR * altitudeFactor();
+    // SKY_HAZE: 0 = sem névoa de distância (só some na borda), 1 = padrão, 1,5 = mais névoa
+    float start = far * (1.0 - (1.0 - mix(0.55, 0.8, fogLight)) * SKY_HAZE);
+    start = min(start, far * 0.97);
+    float f = smoothstep(start, far, dist);
+    float weather = max(rainStrength, overcastAmount() * 0.6);
+    f = max(f, weather * (1.0 - exp(-dist * 0.01 * (1.0 + SNOW_FOG * rainStrength * snowFall))));
+    f = max(f, fogDense * FOG_DENSE_STRENGTH * (1.0 - exp(-dist * 0.025)));
+    f = max(f, fogHumid * FOG_HUMID_STRENGTH * (1.0 - exp(-dist * 0.006)));
+    return clamp(f * altClear, 0.0, 1.0);
+    #endif
+}
+
+// Névoa e perspectiva atmosférica no caminho de luz de o até p (posições de vista).
+// Na cena, o = câmera (origem). No reflexo, o = ponto da água e p = o que ela reflete. A água
+// recebe depois a névoa do trecho olho -> água; aqui entra só o que falta para o caminho todo
+// (olho -> água -> objeto) ter a névoa da sua distância total, como um objeto visto direto.
+vec3 applyAirFog(vec3 color, vec3 o, vec3 p) {
+    vec3 dir = p - o;
+    float seg = length(dir);
+    float pre = length(o);
+    float fPre = airFogF(pre);
+    float f = 1.0 - (1.0 - airFogF(pre + seg)) / max(1.0 - fPre, 1e-3);
+    f = clamp(f, 0.0, 1.0);
+    #ifdef DIM_MOON
+    color *= 1.0 - f;
+    #else
+    // a névoa tende à cor do céu ATRÁS do objeto (na mesma direção da luz), nunca a mais
+    // que ela: antes usava a cor do horizonte, que é mais clara que o céu acima dele
+    vec3 fogC = getBiomeSky(dir);
+    #if !defined DIM_TITAN && !defined DIM_VENUS && !defined DIM_MARS
+    fogC = mix(fogC, toLinear(fogColor), float(isEyeInWater != 0)); // neve em pó
+    #endif
+    color = mix(color, fogC, f);
+    #endif
+
+    #if defined AERIAL_PERSPECTIVE && !defined DIM_MOON && !defined DIM_TITAN && !defined DIM_VENUS && !defined DIM_MARS
+    // Perspectiva atmosférica vista do alto: o ar fica mais denso perto do chão (dobra a cada
+    // ~60 blocos de descida). Soma o ar entre o e p; o azul se espalha mais que o
+    // vermelho, então o que é escuro clareia e azula, e o que é claro amarela um pouco.
+    {
+        const float Hs = 86.6;                       // escala de altura (ln2 * 86.6 = 60 blocos)
+        float y0 = viewToFeet(o).y + cameraPosition.y - 63.0;
+        float y1 = viewToFeet(p).y + cameraPosition.y - 63.0;
+        float dy = y1 - y0;
+        float r0 = exp(-max(y0, 0.0) / Hs);
+        float r1 = exp(-max(y1, 0.0) / Hs);
+        float airPath = abs(dy) > 0.5 ? seg * (r0 - r1) * Hs / dy : seg * r0;
+        float ramp = altitudeFactor();               // no chão, a neblina normal cuida do horizonte
+        vec3 tau = vec3(0.0035, 0.0060, 0.0100) * AERIAL_STRENGTH * airPath * ramp;
+        vec3 T = exp(-tau);
+        vec3 hazeC = getBiomeSky(dir) * (1.0 - overcastAmount() * 0.3);
+        color = color * T + hazeC * (1.0 - T);
+    }
+    #endif
+    return color;
+}
+
 vec3 traceReflection(vec3 viewPos, vec3 n, vec3 fallback) {
     vec3 dir = reflect(normalize(viewPos), n);
     vec3 p = viewPos + n * 0.05;
@@ -39,7 +127,12 @@ vec3 traceReflection(vec3 viewPos, vec3 n, vec3 fallback) {
             }
             vec3 hs = viewToScreen(b);
             vec2 edge = smoothstep(0.0, 0.08, hs.xy) * smoothstep(0.0, 0.08, 1.0 - hs.xy);
-            return mix(fallback, texture(colortex0, hs.xy).rgb, edge.x * edge.y);
+            vec3 hitC = texture(colortex0, hs.xy).rgb;
+            // o que é refletido ainda não tem névoa (ela é aplicada mais abaixo, neste mesmo
+            // passe): aplica a do caminho objeto -> superfície, senão montanhas enevoadas
+            // aparecem nítidas no reflexo (só fora d'água; submerso, a água já absorve)
+            if (isEyeInWater == 0) hitC = applyAirFog(hitC, viewPos, screenToView(hs.xy, texture(depthtex0, hs.xy).r));
+            return mix(fallback, hitC, edge.x * edge.y);
         }
         stepLen *= 1.25;
     }
@@ -211,70 +304,7 @@ void main() {
     } else if (isEyeInWater == 2) {
         color = mix(color, vec3(1.0, 0.3, 0.05), 1.0 - exp(-dist * 1.5)); // dentro da lava
     } else if (depth < 1.0) {
-        #ifdef DIM_MOON
-        // Lua: sem ar, sem névoa nem perspectiva atmosférica. Só a borda da distância de
-        // renderização some no preto do céu, para os chunks não aparecerem cortados.
-        color *= 1.0 - smoothstep(far * 0.93, far, dist);
-        #elif defined DIM_TITAN
-        // Titã: névoa laranja grossa de tolinas (ar de nitrogênio a 1,5 atm). O horizonte some a
-        // umas centenas de blocos; na chuva de metano fecha mais. A cor é a do céu atrás do objeto.
-        float f = 1.0 - exp(-dist * 0.008 * TITAN_HAZE * (1.0 + 0.8 * rainStrength));
-        f = max(f, smoothstep(far * 0.85, far, dist));
-        color = mix(color, getBiomeSky(viewPos), clamp(f, 0.0, 1.0));
-        #elif defined DIM_VENUS
-        // Vênus: névoa amarelada leve de dia (ar denso, 1 atm), que puxa para a cor do céu
-        float f = smoothstep(far * 0.5, far, dist) * 0.85;
-        f = max(f, (1.0 - exp(-dist * 0.004)) * VENUS_HAZE);
-        f = max(f, smoothstep(far * 0.9, far, dist));
-        color = mix(color, getBiomeSky(viewPos), clamp(f, 0.0, 1.0));
-        #elif defined DIM_MARS
-        // Marte: névoa cor de caramelo (a cor do céu atrás do objeto), que começa mais longe que na
-        // Terra num dia limpo. Na tempestade de poeira ela fica marrom e grossa.
-        float storm = marsStorm();
-        float start = min(far * 0.55 * MARS_FOG_DISTANCE, far * 0.95);
-        float f = smoothstep(start, far, dist) * 0.9;
-        f = max(f, 1.0 - exp(-dist * 0.0025 / MARS_FOG_DISTANCE));
-        f = max(f, storm * (1.0 - exp(-dist * mix(0.008, 0.045, smoothstep(0.45, 1.0, storm)))));
-        f = max(f, smoothstep(far * 0.9, far, dist)); // borda da distância de renderização some no céu
-        color = mix(color, getBiomeSky(viewPos), clamp(f, 0.0, 1.0));
-        #else
-        // começa mais longe em ar seco (Leve), bem perto em Densa
-        float altClear = 1.0 - ALT_FOG_CLEAR * altitudeFactor();
-        // SKY_HAZE: 0 = sem névoa de distância (só some na borda), 1 = padrão, 1,5 = mais névoa
-        float start = far * (1.0 - (1.0 - mix(0.55, 0.8, fogLight)) * SKY_HAZE);
-        start = min(start, far * 0.97);
-        float f = smoothstep(start, far, dist);
-        float weather = max(rainStrength, overcastAmount() * 0.6);
-        f = max(f, weather * (1.0 - exp(-dist * 0.01 * (1.0 + SNOW_FOG * rainStrength * snowFall))));
-        f = max(f, fogDense * FOG_DENSE_STRENGTH * (1.0 - exp(-dist * 0.025)));
-        f = max(f, fogHumid * FOG_HUMID_STRENGTH * (1.0 - exp(-dist * 0.006)));
-        f *= altClear;
-        // a névoa tende à cor do céu ATRÁS do objeto (na mesma direção do olhar), nunca a mais
-        // que ela: antes usava a cor do horizonte, que é mais clara que o céu acima dele
-        vec3 fogC = getBiomeSky(viewPos);
-        fogC = mix(fogC, toLinear(fogColor), float(isEyeInWater != 0));
-        color = mix(color, fogC, f);
-
-        #ifdef AERIAL_PERSPECTIVE
-        // Perspectiva atmosférica vista do alto: o ar fica mais denso perto do chão (dobra a cada
-        // ~60 blocos de descida). Soma o ar entre o olho e o ponto; o azul se espalha mais que o
-        // vermelho, então o que é escuro clareia e azula, e o que é claro amarela um pouco.
-        {
-            const float Hs = 86.6;                       // escala de altura (ln2 * 86.6 = 60 blocos)
-            float y0 = cameraPosition.y - 63.0;
-            float y1 = viewToFeet(viewPos).y + cameraPosition.y - 63.0;
-            float dy = y1 - y0;
-            float r0 = exp(-max(y0, 0.0) / Hs);
-            float r1 = exp(-max(y1, 0.0) / Hs);
-            float airPath = abs(dy) > 0.5 ? dist * (r0 - r1) * Hs / dy : dist * r0;
-            float ramp = altitudeFactor();               // no chão, a neblina normal cuida do horizonte
-            vec3 tau = vec3(0.0035, 0.0060, 0.0100) * AERIAL_STRENGTH * airPath * ramp;
-            vec3 T = exp(-tau);
-            vec3 hazeC = getBiomeSky(viewPos) * (1.0 - overcastAmount() * 0.3);
-            color = color * T + hazeC * (1.0 - T);
-        }
-        #endif
-        #endif // DIM_MOON
+        color = applyAirFog(color, vec3(0.0), viewPos);
     }
 
     #ifdef DIM_TITAN
