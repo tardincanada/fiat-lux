@@ -15,6 +15,7 @@ flat out float waterCls;
 flat out float isIce;
 flat out float isCloud;
 flat out float isGemGlass;
+flat out int studyId; // P34: Display Holográfico aceso (o bloco inteiro vem na camada translúcida)
 #ifdef PROGRAM_WEATHER
 uniform sampler2D gtexture;
 flat out float wRain;
@@ -45,7 +46,10 @@ void main() {
     isIce = int(mc_Entity.x + 0.5) == ID_ICE ? 1.0 : 0.0;
     isCloud = int(mc_Entity.x + 0.5) == ID_VENUS_CLOUD ? 1.0 : 0.0;
     isGemGlass = int(mc_Entity.x + 0.5) == ID_GEM_GLASS ? 1.0 : 0.0;
+    studyId = int(mc_Entity.x + 0.5);
+    if (studyId < ID_STUDY_CRT || studyId > ID_STUDY_HOLO) studyId = 0;
     #else
+    studyId = 0;
     isGemGlass = 0.0;
     isIce = 0.0;
     isCloud = 0.0;
@@ -68,6 +72,7 @@ flat in float waterCls;
 flat in float isIce;
 flat in float isCloud;
 flat in float isGemGlass;
+flat in int studyId;
 #ifdef PROGRAM_WEATHER
 flat in float wRain;
 #endif
@@ -261,6 +266,18 @@ void main() {
                 color = color * (Lg + bG) + gemSpecular(color, viewPos, n, lmcoord, MAT_GEM, sG, bG) / max(albedo.a, 0.35);
             } else
             color = shadeSurface(color, viewPos, n, lmcoord, lmat);
+            #ifdef PROGRAM_WATER
+            if (studyId != 0) {
+                // Mesas de Estudo (P34): a tela é luz, não vidro. O painel e o cone do holograma são quase
+                // transparentes (alfa 0,08 a 0,9): o brilho é dividido pelo alfa (até 0,15) para somar ao
+                // que está atrás em vez de sumir na mistura, e a parte acesa quase não pega luz de fora.
+                vec3 t = texture(gtexture, texcoord).rgb;
+                vec3 wp = viewToFeet(viewPos) + cameraPosition;
+                float mask = studyScreenMask(studyId, t) * studyScreenPulse(studyId, wp, frameTimeCounter);
+                vec3 em = toLinear(mix(albedo.rgb, lightSourceColor(studyId).rgb, 0.25)) * mask * EMISSIVE_STRENGTH * studyScreenGlow(studyId);
+                color = color * (1.0 - 0.7 * clamp(mask, 0.0, 1.0)) + em / max(albedo.a, 0.15);
+            }
+            #endif
         }
         #ifdef PROGRAM_WATER
         outWater = waterData;

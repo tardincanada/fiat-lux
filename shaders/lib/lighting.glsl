@@ -205,9 +205,23 @@ vec3 dynamicLights(vec3 feet, vec3 worldN) {
     for (int i = 0; i < DYN_SLOTS; i++) {
         vec4 b = texelFetch(dynLightSampler, ivec2(i, 0), 0);
         if (b.w < 0.5) break;
-        if (b.w < 1.5)      sum += dynPointLight(feet, worldN, b.xyz, FUSION_BOLT_RANGE, toLinear(FUSION_BOLT_COLOR) * 1.3);
-        else if (b.w < 2.5) sum += dynPointLight(feet, worldN, b.xyz, ANTIMATTER_ORB_RANGE, toLinear(ANTIMATTER_ORB_COLOR) * 1.6);
-        else                sum += dynPointLight(feet, worldN, b.xyz, MUZZLE_FLASH_RANGE, toLinear(MUZZLE_FLASH_COLOR) * 1.5);
+        if (b.w < 1.5)      sum += dynPointLight(feet, worldN, b.xyz, FUSION_BOLT_RANGE, toLinear(FUSION_BOLT_COLOR) * 1.3) * PROJECTILE_LIGHT_STRENGTH;
+        else if (b.w < 2.5) sum += dynPointLight(feet, worldN, b.xyz, ANTIMATTER_ORB_RANGE, toLinear(ANTIMATTER_ORB_COLOR) * 1.6) * PROJECTILE_LIGHT_STRENGTH;
+        else if (b.w < 3.5) sum += dynPointLight(feet, worldN, b.xyz, MUZZLE_FLASH_RANGE, toLinear(MUZZLE_FLASH_COLOR) * 1.5) * PROJECTILE_LIGHT_STRENGTH;
+        else if (b.w < 4.5) sum += dynPointLight(feet, worldN, b.xyz, MINER_LAMP_RANGE, toLinear(lightSourceColor(10202).rgb) * 0.9);
+        else {
+            // bichos (P35): um corpo pode cair em mais de uma vaga; a vaga com outra do mesmo tipo a menos
+            // de 3 blocos antes dela não acende de novo (senão a medusa brilharia o dobro numa divisa)
+            bool dup = false;
+            for (int j = 0; j < i; j++) {
+                vec4 o = texelFetch(dynLightSampler, ivec2(j, 0), 0);
+                if (abs(o.w - b.w) < 0.5 && distance(o.xyz, b.xyz) < 3.0) { dup = true; break; }
+            }
+            if (!dup) {
+                if (b.w < 5.5) sum += dynPointLight(feet, worldN, b.xyz, PREDATOR_LIGHT_RANGE, toLinear(PREDATOR_LIGHT_COLOR) * 0.5);
+                else           sum += dynPointLight(feet, worldN, b.xyz, JELLYFISH_LIGHT_RANGE, toLinear(JELLYFISH_LIGHT_COLOR) * 0.6);
+            }
+        }
     }
     #ifdef FLASH_ON
     if (textureSize(flashSampler, 0) == ivec2(FLASH_SLOTS, 1))
@@ -218,10 +232,10 @@ vec3 dynamicLights(vec3 feet, vec3 worldN) {
         if (age < 0.0 || age > FLASH_TIME) continue;
         float k = exp(-age / (FLASH_TIME * 0.25)) * (1.0 - age / FLASH_TIME);
         sum += dynPointLight(feet, worldN, f.xyz - cameraPosition, FLASH_RANGE,
-                             toLinear(lightSourceColor(ID_ANNIHILATION).rgb) * 4.0 * k);
+                             toLinear(lightSourceColor(ID_ANNIHILATION).rgb) * 4.0 * k) * PROJECTILE_LIGHT_STRENGTH;
     }
     #endif
-    return sum * BLOCKLIGHT_STRENGTH * PROJECTILE_LIGHT_STRENGTH;
+    return sum * BLOCKLIGHT_STRENGTH;
 }
 #endif
 

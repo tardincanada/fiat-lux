@@ -78,6 +78,7 @@ void main() {
     if (id == ID_EMERALD_ANCHOR)   glowKind = 14;
     if (id >= ID_LAMP_FIRST && id <= ID_LAMP_LAST) glowKind = 100 + id - ID_LAMP_FIRST;
     if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
+    if (id >= ID_STUDY_CRT && id <= ID_STUDY_HOLO) glowKind = 15 + id - ID_STUDY_CRT; // P34
     #ifdef PROGRAM_BLOCK
     // P27: as luzinhas da Estufa de Cúpula são desenhadas pelo renderizador da base (entidade de bloco)
     if (blockEntityId >= 10227 && blockEntityId <= 10229) glowKind = 100 + blockEntityId - ID_LAMP_FIRST;
@@ -337,6 +338,13 @@ void main() {
             mask = smoothstep(0.25, 0.35, max(t.g, t.b) - t.r) * smoothstep(0.55, 0.7, max(t.g, t.b));
         }
         emissive = toLinear(albedo.rgb) * mask * EMISSIVE_STRENGTH * k;
+    }
+    if (glowKind >= 15 && glowKind <= 17) {
+        // Mesas de Estudo acesas (P34): só a tela brilha, na cor dela, mais forte nas letras
+        int sid = ID_STUDY_CRT + glowKind - 15;
+        vec3 t = texture(gtexture, texcoord).rgb;
+        float mask = studyScreenMask(sid, t) * studyScreenPulse(sid, worldPos, frameTimeCounter);
+        emissive = toLinear(mix(albedo.rgb, lightSourceColor(sid).rgb, 0.25)) * mask * EMISSIVE_STRENGTH * studyScreenGlow(sid);
     }
     if (glowKind == 8 || glowKind == 9) {
         // bolas do P22: a textura já tem o miolo branco e a borda colorida; tudo brilha, puxado para a

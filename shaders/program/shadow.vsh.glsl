@@ -51,12 +51,26 @@ void main() {
     isBolt = (entityId == ID_FUSION_BOLT || entityId == ID_ANTIMATTER_ORB || entityId == ID_MUZZLE_FLASH) ? 1 : 0;
 
     #ifdef DYN_LIGHTS_ON
-    if (isBolt == 1 && gl_VertexID % 4 == 0) {
+    // tipo da luz: 1 plasma, 2 antimatéria, 3 clarão do tiro, 4 lâmpada do Mineiro Perdido,
+    // 5 Predador Abissal, 6 Medusa das Plumas (P35)
+    uint type = 0u;
+    float cellSize = 1.0;
+    #ifdef PROJECTILE_LIGHT
+    if (isBolt == 1) type = entityId == ID_FUSION_BOLT ? 1u : (entityId == ID_ANTIMATTER_ORB ? 2u : 3u);
+    #endif
+    #ifdef CREATURE_LIGHT
+    // a lâmpada do capacete é um quadradinho 2x2 em (43, 8) da textura 64x64: só os vértices dela contam
+    vec2 tpx = texcoord * 64.0;
+    if (entityId == ID_LOST_MINER && all(greaterThan(tpx, vec2(42.9, 7.9))) && all(lessThan(tpx, vec2(45.1, 10.1)))) type = 4u;
+    // os bichos brilham pelo corpo todo: uma vaga por caixa de 3 blocos (a iluminação junta as vizinhas)
+    if (entityId == ID_EUROPAN_PREDATOR) { type = 5u; cellSize = 3.0; }
+    if (entityId == ID_PLUME_JELLYFISH)  { type = 6u; cellSize = 3.0; }
+    #endif
+    if (type > 0u && gl_VertexID % 4 == 0) {
         vec3 bView = sView0.xyz;
         vec3 bFeet = mat3(shadowModelViewInverse) * bView + shadowModelViewInverse[3].xyz;
-        ivec3 cell = clamp(ivec3(floor(bFeet + fract(cameraPosition))) + 512, ivec3(0), ivec3(1023));
-        uint type = entityId == ID_FUSION_BOLT ? 1u : (entityId == ID_ANTIMATTER_ORB ? 2u : 3u);
-        uint key = (uint(cell.x) | (uint(cell.y) << 10) | (uint(cell.z) << 20)) + (type << 30);
+        ivec3 cell = clamp(ivec3(floor((bFeet + fract(cameraPosition)) / cellSize)) + 256, ivec3(0), ivec3(511));
+        uint key = (uint(cell.x) | (uint(cell.y) << 9) | (uint(cell.z) << 18)) + (type << 27);
         for (int i = 0; i < DYN_SLOTS; i++) {
             uint prev = imageAtomicCompSwap(dynKeyImg, ivec2(i, 0), 0u, key);
             if (prev == 0u) { imageStore(dynLightImg, ivec2(i, 0), vec4(bFeet, float(type))); break; }

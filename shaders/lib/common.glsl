@@ -154,6 +154,44 @@ vec3 quantumDotSrgb(int i) {
         vec3(255, 30, 30), vec3(110, 50, 255));
     return c[clamp(i, 0, 15)] / 255.0;
 }
+// P34: Mesas de Estudo elétricas acesas (powered=true): só a tela brilha
+#define ID_STUDY_CRT   10254 // Terminal de Fósforo Verde: letras verdes da tela crt_on
+#define ID_STUDY_LCD   10255 // Computador Tudo-em-um: tela clara aio_on
+#define ID_STUDY_HOLO  10256 // Display Holográfico: painel, cone e frisos ciano (bloco na camada translúcida)
+// quanto cada pixel da textura (sRGB da textura, sem a cor do vértice) faz parte da tela acesa.
+// As regras vêm das cores das texturas do mod 3.107.0: o plástico bege, o alumínio, o teclado
+// e o grafite ficam de fora.
+float studyScreenMask(int id, vec3 t) {
+    if (id == ID_STUDY_CRT) {
+        // letras verdes (90,255,130); o fundo quase preto (10,22,12) brilha só um pouco
+        float text = smoothstep(0.30, 0.45, t.g - max(t.r, t.b)) * step(0.8, t.g);
+        float bg = step(t.r + 0.03, t.g) * step(t.b + 0.03, t.g) * step(max(t.r, max(t.g, t.b)), 0.12);
+        return max(text, bg * 0.25);
+    }
+    if (id == ID_STUDY_LCD) {
+        // as cores exatas da janela da aio_on (o teclado branco tem 225,227,232, perto de 225,228,234)
+        const vec3 pal[10] = vec3[10](vec3(246, 244, 240), vec3(225, 228, 234), vec3(60, 120, 230), vec3(210, 212, 218),
+            vec3(120, 90, 70), vec3(255, 255, 255), vec3(90, 90, 100), vec3(90, 110, 140), vec3(90, 150, 140), vec3(140, 140, 150));
+        float m = 0.0;
+        for (int i = 0; i < 10; i++) {
+            vec3 d = abs(t - pal[i] / 255.0);
+            m = max(m, 1.0 - smoothstep(0.0025, 0.0035, max(d.r, max(d.g, d.b))));
+        }
+        return m;
+    }
+    // holograma: ciano do painel, do cone e dos frisos (azul bem acima do vermelho); grafite não
+    return smoothstep(0.25, 0.35, t.b - t.r) * smoothstep(0.50, 0.60, t.b) * smoothstep(0.45, 0.52, t.g);
+}
+// tremor da tela: barra que rola devagar no CRT, ondulação suave no holograma, a tela LCD fica firme
+float studyScreenPulse(int id, vec3 worldPos, float tm) {
+    if (id == ID_STUDY_CRT)
+        return 0.92 + 0.08 * smoothstep(0.7, 1.0, fract(worldPos.y * 2.0 - tm * 0.35)) + 0.02 * sin(tm * 47.0) * sin(tm * 13.0);
+    if (id == ID_STUDY_HOLO)
+        return 0.82 + 0.10 * sin(tm * 2.3 + worldPos.y * 7.0) + 0.05 * sin(tm * 6.1 + dot(worldPos, vec3(3.1, 0.0, 2.3)));
+    return 1.0;
+}
+// brilho de cada tela: o holograma é ficção (como o Assimilador), as outras são telas de verdade
+#define studyScreenGlow(id) ((id) == ID_STUDY_HOLO ? FICTION_GLOW : LAMP_GLOW)
 #define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
 bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
 // líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
@@ -449,6 +487,9 @@ vec4 lightSourceColor(int id) {
     if (id == 10251) return vec4(0.157, 0.028, 1.000, 0.0); // quantum_dot_black (110, 50, 255)
     if (id == 10252) return vec4(0.588, 0.824, 1.000, 0.0); // nanite_swarm: enxame da Estação de Nanorreparo (150, 210, 255)
     if (id == 10253) return vec4(0.588, 0.784, 1.000, 0.0); // display_screen: tela do Computador de Voo (150, 200, 255)
+    if (id == 10254) return vec4(0.235, 1.000, 0.431, 0.0); // crt_phosphor_green: Terminal de Fósforo Verde (60, 255, 110)
+    if (id == 10255) return vec4(0.882, 0.922, 1.000, 0.0); // lcd_backlight: Computador Tudo-em-um (225, 235, 255)
+    if (id == 10256) return vec4(0.353, 0.902, 1.000, 0.0); // hologram_cyan: Display Holográfico (90, 230, 255)
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }
@@ -483,6 +524,15 @@ int idFromVoxelCode(uint c) { return c >= 3u ? ID_LIGHT_FIRST + int(c) - 3 : ID_
 #define ANTIMATTER_ORB_RANGE 12.0
 #define FLASH_RANGE          16.0 // clarão da aniquilação
 #define FLASH_TIME           0.45 // segundos até apagar
+// P35 e P3 (3.106/3.109): bichos do mod cuja camada _glow ilumina o lugar (dynLight tipos 4 a 6)
+#define ID_LOST_MINER       10306 // periodic_elements:lost_miner: lâmpada de carbureto do capacete
+#define ID_EUROPAN_PREDATOR 10307 // periodic_elements:europan_predator: pontos ciano
+#define ID_PLUME_JELLYFISH  10308 // periodic_elements:plume_jellyfish: medusa inteira azul-clara
+#define MINER_LAMP_RANGE     6.0
+#define PREDATOR_LIGHT_RANGE 5.0
+#define JELLYFISH_LIGHT_RANGE 7.0
+#define PREDATOR_LIGHT_COLOR  vec3(0.235, 0.941, 0.863) // (60, 240, 220), pedida pelo mod
+#define JELLYFISH_LIGHT_COLOR vec3(0.588, 0.784, 1.000) // (150, 200, 255)
 #define DYN_SLOTS  16 // bolas em voo que iluminam ao mesmo tempo (as que passam disso só brilham)
 #define FLASH_SLOTS 4
 #define ID_FUSION_PLASMA 10219
