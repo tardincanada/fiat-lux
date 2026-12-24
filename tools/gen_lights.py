@@ -22,6 +22,7 @@ KIND_ID = {
     'led_panel': 10233, 'breaker_panel': 10234,
     **{'quantum_dot_' + c: 10236 + i for i, c in enumerate(['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'])},
     'nanite_swarm': 10252, 'display_screen': 10253,
+    'crt_phosphor_green': 10254, 'lcd_backlight': 10255, 'hologram_cyan': 10256,
 }
 # tipos cuja cor depende do estado do bloco: cada estado ganha o seu ID (P27 e P29)
 STATE_ID = {

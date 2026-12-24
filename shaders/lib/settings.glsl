@@ -78,6 +78,7 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define MUZZLE_GLOW 2.0   // [0.0 1.0 1.5 2.0 3.0 4.0]  brilho do clarão do tiro das armas de fogo
 #define PROJECTILE_LIGHT  // as bolas de plasma e de antimatéria iluminam o lugar enquanto voam (precisa da luz colorida)
 #define PROJECTILE_LIGHT_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0]  força dessa luz
+#define CREATURE_LIGHT // a lâmpada do Mineiro Perdido e os bichos que brilham de Europa e Encélado iluminam o lugar (precisa da luz colorida)
 #define ANNIHILATION_FLASH // clarão curto quando a bola de antimatéria aniquila (precisa da luz colorida)
 #define SLIME_OPACITY 0.30 // [0.15 0.20 0.30 0.40 0.50 0.65]  opacidade da membrana de frente (a borda é mais densa)
 // mesma cor do mod (radiation.json: 70,140,255), em linear
@@ -167,9 +168,9 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 #define SATURATION 0.80     // [0.50 0.60 0.70 0.75 0.80 0.85 0.90 1.00 1.10 1.20]
 
 // luz das bolas de plasma/antimatéria: usa as mesmas imagens e o mapa 3D da luz colorida
-#if defined COLORED_LIGHTS_ON && defined PROJECTILE_LIGHT
+#if defined COLORED_LIGHTS_ON && (defined PROJECTILE_LIGHT || defined CREATURE_LIGHT)
 #define DYN_LIGHTS_ON
-#if defined ANNIHILATION_FLASH
+#if defined ANNIHILATION_FLASH && defined PROJECTILE_LIGHT
 #define FLASH_ON
 #endif
 #endif
@@ -178,6 +179,8 @@ const float sunPathRotation     = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25
 // Estas só eram lidas dentro de "#if defined X && ...", então sumiam do menu e não dava para
 // desligá-las (e o perfil BAIXO não conseguia desligar a luz colorida). Não tirar.
 #ifdef COLORED_LIGHTS
+#endif
+#ifdef CREATURE_LIGHT
 #endif
 #ifdef PROJECTILE_LIGHT
 #endif
