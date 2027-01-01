@@ -47,7 +47,7 @@ void main() {
     isCloud = int(mc_Entity.x + 0.5) == ID_VENUS_CLOUD ? 1.0 : 0.0;
     isGemGlass = int(mc_Entity.x + 0.5) == ID_GEM_GLASS ? 1.0 : 0.0;
     studyId = int(mc_Entity.x + 0.5);
-    if (studyId < ID_STUDY_CRT || studyId > ID_STUDY_HOLO) studyId = 0;
+    if (!isForwardGlowId(studyId)) studyId = 0;
     #else
     studyId = 0;
     isGemGlass = 0.0;
@@ -268,7 +268,7 @@ void main() {
             color = shadeSurface(color, viewPos, n, lmcoord, lmat);
             #ifdef PROGRAM_WATER
             if (studyId != 0) {
-                // Mesas de Estudo (P34): a tela é luz, não vidro. O painel e o cone do holograma são quase
+                // Mesas de Estudo (P34) e Lampião a Gás (P37): a tela e o vidro são luz, não vidro. O painel e o cone do holograma são quase
                 // transparentes (alfa 0,08 a 0,9): o brilho é dividido pelo alfa (até 0,15) para somar ao
                 // que está atrás em vez de sumir na mistura, e a parte acesa quase não pega luz de fora.
                 vec3 t = texture(gtexture, texcoord).rgb;
