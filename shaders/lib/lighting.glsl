@@ -18,6 +18,9 @@ vec3 getLightColor() {
     #ifdef DIM_MERCURY
     return vec3(1.0, 0.99, 0.97) * SUN_BRIGHTNESS * MERCURY_SUN * smoothstep(-0.01, 0.02, h);
     #endif
+    #ifdef DIM_POCKET
+    return vec3(0.0); // bolso (P36): sem Sol nem Lua
+    #endif
     #ifdef DIM_ORBIT
     // órbita (P32): Sol fora do ar, branco, com a força do Sol na Lua; some na sombra da Terra
     return vec3(1.0, 0.98, 0.96) * MOON_SUN_BOOST * SUN_BRIGHTNESS * orbitDay();
@@ -78,6 +81,9 @@ vec3 getAmbientColor() {
     #ifdef DIM_ORBIT
     // órbita: não há chão em volta; fora da luz da Terra (somada à parte) só um resto das estrelas
     return vec3(0.0012, 0.0012, 0.0016) * MOON_SHADOW_FILL * AMBIENT_STRENGTH;
+    #endif
+    #ifdef DIM_POCKET
+    return vec3(0.0); // bolso: sem céu (o mod não tem luz do céu lá dentro)
     #endif
     #ifdef DIM_MOON
     // céu preto não ilumina: só um resto de luz rebatida pelas montanhas e crateras em volta
@@ -360,7 +366,7 @@ vec3 computeLightingSplit(vec3 viewPos, vec3 viewNormal, vec2 lm, int mat, out v
     #endif
     vec3 ambient = (getAmbientColor() * mix(0.45, 1.0, skyF) + bounce * (1.0 - skyF))
                  * (lm.y * lm.y * 0.85 + lm.y * 0.15) + vec3(MIN_LIGHT);
-    #if defined DIM_MOON && !defined DIM_MERCURY
+    #if defined DIM_MOON && !defined DIM_MERCURY && !defined DIM_POCKET
     // luz do planeta parado no céu (só se nota na sombra): azulada da Terra na Lua, alaranjada de
     // Júpiter nas luas dele (forte em Io, quase nada em Calisto), amarelada de Saturno em Encélado
     {

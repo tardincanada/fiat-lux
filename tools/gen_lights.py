@@ -23,12 +23,17 @@ KIND_ID = {
     **{'quantum_dot_' + c: 10236 + i for i, c in enumerate(['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'])},
     'nanite_swarm': 10252, 'display_screen': 10253,
     'crt_phosphor_green': 10254, 'lcd_backlight': 10255, 'hologram_cyan': 10256,
+    'pocket_wall': 10257, 'gas_mantle': 10258,
 }
 # tipos cuja cor depende do estado do bloco: cada estado ganha o seu ID (P27 e P29)
 STATE_ID = {
     'periodic_elements:greenhouse_base:lamp=green': 10227, 'periodic_elements:greenhouse_base:lamp=red': 10228,
     'periodic_elements:greenhouse_base:lamp=yellow': 10229,
     'periodic_elements:breaker_panel:status=green': 10234, 'periodic_elements:breaker_panel:status=yellow': 10235,
+    # P38: Tocha do Calabouço (tipo generic, mas mais alaranjada); P36: Base de Bolso (violeta do teleport_field,
+    # mas a máscara do topo é outra)
+    'periodic_elements:dungeon_torch:lit=true': 10259, 'periodic_elements:dungeon_wall_torch:lit=true': 10259,
+    'periodic_elements:pocket_base:lit=true': 10260,
 }
 BEGIN, END = '# >>> lights.json (gerado por tools/gen_lights.py, não edite à mão)', '# <<< lights.json'
 

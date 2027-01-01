@@ -157,7 +157,12 @@ vec3 quantumDotSrgb(int i) {
 // P34: Mesas de Estudo elétricas acesas (powered=true): só a tela brilha
 #define ID_STUDY_CRT   10254 // Terminal de Fósforo Verde: letras verdes da tela crt_on
 #define ID_STUDY_LCD   10255 // Computador Tudo-em-um: tela clara aio_on
-#define ID_STUDY_HOLO  10256 // Display Holográfico: painel, cone e frisos ciano (bloco na camada translúcida)
+#define ID_STUDY_HOLO  10256 // (fim do bloco P34)
+// P36 a P38 (Elementar 3.112 a 3.121)
+#define ID_POCKET_WALL  10257 // Parede Dimensional acesa: painel de luz por igual, fraco
+#define ID_GAS_MANTLE   10258 // Lampião a Gás das cidades fabris (bloco na camada translúcida)
+#define ID_DUNGEON_TORCH 10259 // Tocha do Calabouço acesa: mais alaranjada que a tocha comum
+#define ID_POCKET_BASE  10260 // Base de Bolso pronta: anel violeta do topo // Display Holográfico: painel, cone e frisos ciano (bloco na camada translúcida)
 // quanto cada pixel da textura (sRGB da textura, sem a cor do vértice) faz parte da tela acesa.
 // As regras vêm das cores das texturas do mod 3.107.0: o plástico bege, o alumínio, o teclado
 // e o grafite ficam de fora.
@@ -179,6 +184,12 @@ float studyScreenMask(int id, vec3 t) {
         }
         return m;
     }
+    if (id == ID_GAS_MANTLE) {
+        // vidro amarelado (255,236,170) e a camisa clara no meio (255,250,220); a armação preta fica de fora
+        float glass = step(0.95, t.r) * step(0.85, t.g) * step(t.b, 0.75);
+        float mantle = step(0.95, t.r) * step(0.95, t.g) * step(0.80, t.b);
+        return glass * 0.55 + mantle * 1.6;
+    }
     // holograma: ciano do painel, do cone e dos frisos (azul bem acima do vermelho); grafite não
     return smoothstep(0.25, 0.35, t.b - t.r) * smoothstep(0.50, 0.60, t.b) * smoothstep(0.45, 0.52, t.g);
 }
@@ -186,12 +197,15 @@ float studyScreenMask(int id, vec3 t) {
 float studyScreenPulse(int id, vec3 worldPos, float tm) {
     if (id == ID_STUDY_CRT)
         return 0.92 + 0.08 * smoothstep(0.7, 1.0, fract(worldPos.y * 2.0 - tm * 0.35)) + 0.02 * sin(tm * 47.0) * sin(tm * 13.0);
+    if (id == ID_GAS_MANTLE) return 1.0 + 0.015 * sin(tm * 9.0 + worldPos.x * 1.7) * sin(tm * 4.1 + worldPos.z); // camisa: quase firme
     if (id == ID_STUDY_HOLO)
         return 0.82 + 0.10 * sin(tm * 2.3 + worldPos.y * 7.0) + 0.05 * sin(tm * 6.1 + dot(worldPos, vec3(3.1, 0.0, 2.3)));
     return 1.0;
 }
 // brilho de cada tela: o holograma é ficção (como o Assimilador), as outras são telas de verdade
 #define studyScreenGlow(id) ((id) == ID_STUDY_HOLO ? FICTION_GLOW : LAMP_GLOW)
+// blocos translúcidos (gbuffers_water) que brilham pela regra de cima: holograma e Lampião a Gás
+bool isForwardGlowId(int id) { return (id >= ID_STUDY_CRT && id <= ID_STUDY_HOLO) || id == ID_GAS_MANTLE; }
 #define ID_SILICATE_LAVA 10222 // lava de Io (silicato a ~1600 °C): mais amarela e clara que a vanilla
 bool isFoliageId(int id) { return id == ID_FOLIAGE || (id >= ID_LEAVES && id <= ID_TALL_HIGH) || id == ID_GLOW_PLANT; }
 // líquidos com ondas, reflexo e absorção (água, água salgada, salmoura, metano e etano de Titã)
@@ -490,6 +504,10 @@ vec4 lightSourceColor(int id) {
     if (id == 10254) return vec4(0.235, 1.000, 0.431, 0.0); // crt_phosphor_green: Terminal de Fósforo Verde (60, 255, 110)
     if (id == 10255) return vec4(0.882, 0.922, 1.000, 0.0); // lcd_backlight: Computador Tudo-em-um (225, 235, 255)
     if (id == 10256) return vec4(0.353, 0.902, 1.000, 0.0); // hologram_cyan: Display Holográfico (90, 230, 255)
+    if (id == 10257) return vec4(0.922, 0.933, 0.961, 0.0); // pocket_wall: Parede Dimensional (235, 238, 245)
+    if (id == 10258) return vec4(0.985, 0.937, 0.730, 0.0); // gas_mantle: camisa de tório e cério (255, 236, 190), um pouco esverdeada
+    if (id == 10259) return vec4(1.000, 0.540, 0.220, 0.0); // Tocha do Calabouço: chama pequena, mais alaranjada
+    if (id == 10260) return vec4(0.784, 0.588, 1.000, 0.0); // Base de Bolso pronta: mesmo violeta da Placa de Teleporte
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }

@@ -79,6 +79,9 @@ void main() {
     if (id >= ID_LAMP_FIRST && id <= ID_LAMP_LAST) glowKind = 100 + id - ID_LAMP_FIRST;
     if (id == ID_GLOW_PLANT || id == ID_GLOW_SOLID) glowKind = 7;
     if (id >= ID_STUDY_CRT && id <= ID_STUDY_HOLO) glowKind = 15 + id - ID_STUDY_CRT; // P34
+    if (id == ID_GAS_MANTLE)  glowKind = 18; // P37 (o bloco é translúcido; aqui só se vier sólido)
+    if (id == ID_POCKET_WALL) glowKind = 19; // P36
+    if (id == ID_POCKET_BASE) glowKind = 20; // P36
     #ifdef PROGRAM_BLOCK
     // P27: as luzinhas da Estufa de Cúpula são desenhadas pelo renderizador da base (entidade de bloco)
     if (blockEntityId >= 10227 && blockEntityId <= 10229) glowKind = 100 + blockEntityId - ID_LAMP_FIRST;
@@ -339,9 +342,22 @@ void main() {
         }
         emissive = toLinear(albedo.rgb) * mask * EMISSIVE_STRENGTH * k;
     }
-    if (glowKind >= 15 && glowKind <= 17) {
-        // Mesas de Estudo acesas (P34): só a tela brilha, na cor dela, mais forte nas letras
-        int sid = ID_STUDY_CRT + glowKind - 15;
+    if (glowKind == 19) {
+        // Parede Dimensional acesa (P36): painel de luz fraco e por igual, sem pulsar. Troca o brilho
+        // comum (que acenderia forte a textura clara): são centenas de blocos e o bloom não pode lavar a esfera.
+        emissive = toLinear(albedo.rgb) * 0.12 * EMISSIVE_STRENGTH * FICTION_GLOW;
+    }
+    if (glowKind == 20) {
+        // Base de Bolso pronta (P36): só o violeta (200,150,255) do topo; a faixa lateral (190,140,250) não
+        vec3 t = texture(gtexture, texcoord).rgb;
+        vec3 d = abs(t - vec3(200.0, 150.0, 255.0) / 255.0);
+        float mask = 1.0 - smoothstep(0.004, 0.012, max(d.r, max(d.g, d.b)));
+        float pulse = 0.78 + 0.22 * sin(frameTimeCounter * 1.57);
+        emissive = toLinear(mix(albedo.rgb, lightSourceColor(ID_POCKET_BASE).rgb, 0.3)) * mask * pulse * EMISSIVE_STRENGTH * FICTION_GLOW;
+    }
+    if ((glowKind >= 15 && glowKind <= 17) || glowKind == 18) {
+        // Mesas de Estudo acesas (P34) e Lampião a Gás (P37): só a tela ou o vidro brilha
+        int sid = glowKind == 18 ? ID_GAS_MANTLE : ID_STUDY_CRT + glowKind - 15;
         vec3 t = texture(gtexture, texcoord).rgb;
         float mask = studyScreenMask(sid, t) * studyScreenPulse(sid, worldPos, frameTimeCounter);
         emissive = toLinear(mix(albedo.rgb, lightSourceColor(sid).rgb, 0.25)) * mask * EMISSIVE_STRENGTH * studyScreenGlow(sid);
