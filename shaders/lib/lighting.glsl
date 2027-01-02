@@ -66,6 +66,8 @@ vec3 getLightColor() {
     float night = smoothstep(0.0, 0.12, -h);
     vec3 sun  = mix(vec3(1.0, 0.45, 0.2), vec3(1.0, 0.93, 0.82), smoothstep(0.05, 0.4, h)) * SUN_BRIGHTNESS;
     vec3 moon = vec3(0.35, 0.45, 0.75) * 0.12;
+    // Super Lua (P39): a luz da lua puxa para o vermelho com o mesmo brilho (a noite continua escura)
+    moon = mix(moon, vec3(0.90, 0.25, 0.20) * 0.12, superMoon);
     // Chuva, neve e tempestade fecham o céu: sem luz direta (nem sombras nem brilho do sol/lua
     // na água), sumindo junto com a intensidade da chuva. Biomas nublados guardam 20% de sol.
     // Acima da camada de nuvens o sol volta inteiro.

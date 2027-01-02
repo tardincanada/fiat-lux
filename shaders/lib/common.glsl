@@ -31,6 +31,8 @@ uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 // uniforms de bioma (shaders.properties)
 uniform float skyVivid;      // céu: Vivo
+uniform float superMoon;     // Super Lua do Elementar (P39): 0 a 1 na noite dela
+#define SUPER_MOON_TINT vec3(1.0, 0.32, 0.26) // a cor que o mod dá à lua
 uniform float skyHazy;       // céu: Nebuloso
 uniform float biomeOvercast; // céu: Nublado (permanente)
 uniform float cloudCirrus;   // nuvens: Cirros
@@ -162,7 +164,11 @@ vec3 quantumDotSrgb(int i) {
 #define ID_POCKET_WALL  10257 // Parede Dimensional acesa: painel de luz por igual, fraco
 #define ID_GAS_MANTLE   10258 // Lampião a Gás das cidades fabris (bloco na camada translúcida)
 #define ID_DUNGEON_TORCH 10259 // Tocha do Calabouço acesa: mais alaranjada que a tocha comum
-#define ID_POCKET_BASE  10260 // Base de Bolso pronta: anel violeta do topo // Display Holográfico: painel, cone e frisos ciano (bloco na camada translúcida)
+#define ID_POCKET_BASE  10260 // Base de Bolso pronta: anel violeta do topo
+// P40 e P41 (Elementar 3.125 e 3.126)
+#define ID_DIGITAL_CLOCK 10261 // Relógio de LED: a caixa preta não brilha; os dígitos verdes vêm do renderizador
+#define ID_WOOD_STOVE    10262 // Fogão de barro e de ferro acesos: fogo na boca e nas bocas de cima
+#define ID_GAS_STOVE     10263 // Fogão a gás aceso: chamas azuis // Display Holográfico: painel, cone e frisos ciano (bloco na camada translúcida)
 // quanto cada pixel da textura (sRGB da textura, sem a cor do vértice) faz parte da tela acesa.
 // As regras vêm das cores das texturas do mod 3.107.0: o plástico bege, o alumínio, o teclado
 // e o grafite ficam de fora.
@@ -508,6 +514,9 @@ vec4 lightSourceColor(int id) {
     if (id == 10258) return vec4(0.985, 0.937, 0.730, 0.0); // gas_mantle: camisa de tório e cério (255, 236, 190), um pouco esverdeada
     if (id == 10259) return vec4(1.000, 0.540, 0.220, 0.0); // Tocha do Calabouço: chama pequena, mais alaranjada
     if (id == 10260) return vec4(0.784, 0.588, 1.000, 0.0); // Base de Bolso pronta: mesmo violeta da Placa de Teleporte
+    if (id == 10261) return vec4(0.376, 1.000, 0.502, 0.0); // Relógio de LED: dígitos verdes (96, 255, 128)
+    if (id == 10262) return vec4(1.000, 0.470, 0.160, 0.0); // fogão a lenha: brasa alaranjada
+    if (id == 10263) return vec4(0.353, 0.549, 1.000, 0.0); // fogão a gás: chama azul, como o bico de Bunsen
     // 10209 = generic: cor de tocha (abaixo)
     return vec4(TORCH_R, TORCH_G, TORCH_B, 0.0);         // tochas, lava, fornos, máquinas e o resto
 }

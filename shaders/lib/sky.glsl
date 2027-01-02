@@ -63,6 +63,15 @@ void main() {
     #ifdef DIM_VENUS
     if (renderStage == MC_RENDER_STAGE_MOON) rainHide = 1.0; // Vênus não tem lua
     #endif
+    #if !defined DIM_VENUS
+    if (renderStage == MC_RENDER_STAGE_MOON && superMoon > 0.0) {
+        // Super Lua (P39): o mod já desenha a lua cheia e 3,5 vezes maior. A cor vermelha dele vem por
+        // setShaderColor; se ela não chegou na cor do vértice, o shader tinge aqui (sem tingir duas vezes).
+        bool tinted = glcolor.g < glcolor.r * 0.6;
+        if (!tinted) c.rgb *= mix(vec3(1.0), SUPER_MOON_TINT, superMoon);
+        c.rgb *= 1.0 + 0.3 * superMoon;
+    }
+    #endif
     outColor = vec4(toLinear(c.rgb) * 2.0, c.a * (1.0 - cloudA * 0.97) * (1.0 - rainHide));
     #else
     if (renderStage == MC_RENDER_STAGE_STARS) {
