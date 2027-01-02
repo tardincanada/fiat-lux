@@ -34,6 +34,10 @@ STATE_ID = {
     # mas a máscara do topo é outra)
     'periodic_elements:dungeon_torch:lit=true': 10259, 'periodic_elements:dungeon_wall_torch:lit=true': 10259,
     'periodic_elements:pocket_base:lit=true': 10260,
+    # P40 e P41: relógio de LED e fogões (o lights.json diz generic; cor e máscara próprias)
+    'periodic_elements:digital_clock': 10261,
+    'periodic_elements:clay_stove:lit=true': 10262, 'periodic_elements:iron_stove:lit=true': 10262,
+    'periodic_elements:gas_stove:lit=true': 10263,
 }
 BEGIN, END = '# >>> lights.json (gerado por tools/gen_lights.py, não edite à mão)', '# <<< lights.json'
 

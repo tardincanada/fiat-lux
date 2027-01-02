@@ -1,5 +1,9 @@
 # Fiat Lux 1.0.0-beta.4
 
+- Super Moon (Elementar 3.122, P39): on the nights of days 19, 39, 59... the huge full moon the mod draws is red (also when the mod's tint does not reach the shader), a faint red halo glows around it and into the distance fog, and moonlight turns red without making the night brighter. The mod already reddens the night sky colour, which the shader uses.
+- The Super Moon giant (Elementar 3.134, P42): the far silhouette stays a dark shape under the night light and the distance fog instead of being lit orange like a torch; its eyes glow orange and light nothing.
+- LED Clock (Elementar 3.125, P40): the green digits glow and the clock lights its wall faintly green; the black case does not glow.
+- Stoves (Elementar 3.126, P41): lit clay and iron wood stoves glow orange only in the fire of the mouth and the hobs, with a slow flicker, and light the kitchen warm orange; the gas stove's flames glow blue and give a weak blue light.
 - Pocket dimensions (Elementar 3.112, P36, `periodic_elements:pocket`): a closed space with no sky, Sun, Moon, stars, clouds, rain or sky fog. The lit Dimensional Walls glow faintly and evenly, without pulsing (hundreds of them together do not wash out the sphere), and light it cold white; a ready Pocket Base glows violet only in the ring on its top, with the slow breathing of the Teleport Pad.
 - Gas street lamps of the factory cities (Elementar 3.115, P37): the yellowish glass and the bright mantle glow warm white with a hint of green, nearly steady, and light the streets in that colour; the black frame and cap stay dark.
 - Dungeon Torch (Elementar 3.121, P38): lit, it glows and lights its room more orange than a normal torch; when it goes out it gives no glow and no light.

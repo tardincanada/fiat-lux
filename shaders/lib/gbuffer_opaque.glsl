@@ -82,9 +82,14 @@ void main() {
     if (id == ID_GAS_MANTLE)  glowKind = 18; // P37 (o bloco é translúcido; aqui só se vier sólido)
     if (id == ID_POCKET_WALL) glowKind = 19; // P36
     if (id == ID_POCKET_BASE) glowKind = 20; // P36
+    if (id == ID_DIGITAL_CLOCK) glowKind = 21; // P40: a caixa (o brilho comum acenderia o ferro)
+    if (id == ID_WOOD_STOVE)    glowKind = 22; // P41
+    if (id == ID_GAS_STOVE)     glowKind = 23; // P41
     #ifdef PROGRAM_BLOCK
     // P27: as luzinhas da Estufa de Cúpula são desenhadas pelo renderizador da base (entidade de bloco)
     if (blockEntityId >= 10227 && blockEntityId <= 10229) glowKind = 100 + blockEntityId - ID_LAMP_FIRST;
+    // P40: os dígitos do Relógio de LED são texto desenhado pelo renderizador do bloco
+    if (blockEntityId == ID_DIGITAL_CLOCK) glowKind = 24;
     #endif
     #ifdef PROGRAM_ENTITIES
     if (entityId == ID_METEOR) glowKind = 2;
@@ -347,6 +352,29 @@ void main() {
         // comum (que acenderia forte a textura clara): são centenas de blocos e o bloom não pode lavar a esfera.
         emissive = toLinear(albedo.rgb) * 0.12 * EMISSIVE_STRENGTH * FICTION_GLOW;
     }
+    if (glowKind == 21) emissive = vec3(0.0); // caixa preta e aro de ferro do Relógio de LED
+    if (glowKind == 24) {
+        // dígitos do Relógio de LED (P40): texto verde (96, 255, 128) na cor do vértice, com luz cheia;
+        // o resto do que o renderizador desenha (nada, no relógio de LED) fica sem brilho
+        vec3 g = glcolor.rgb;
+        float green = smoothstep(0.35, 0.5, g.g - max(g.r, g.b)) * step(0.9, g.g);
+        emissive = toLinear(albedo.rgb) * green * step(0.1, albedo.a) * EMISSIVE_STRENGTH * LAMP_GLOW * 1.2;
+    }
+    if (glowKind == 22 || glowKind == 23) {
+        // fogões acesos (P41): só o fogo da boca e das bocas de cima. Lenha: laranja (236..250, 120..140, 30);
+        // o barro (~180, 100, 72) e o ferro ficam de fora. Gás: azul (60..90, 140..150, 240..255); o aço não.
+        vec3 t = texture(gtexture, texcoord).rgb;
+        float mask; float fl;
+        float tm = frameTimeCounter;
+        if (glowKind == 22) {
+            mask = step(0.88, t.r) * step(0.42, t.g) * step(t.g, 0.62) * step(t.b, 0.2);
+            fl = 0.88 + 0.08 * sin(tm * 5.3 + worldPos.x * 2.1) * sin(tm * 2.9 + worldPos.z) + 0.04 * sin(tm * 13.0);
+        } else {
+            mask = step(0.9, t.b) * step(0.5, t.b - t.r);
+            fl = 0.95 + 0.05 * sin(tm * 17.0 + dot(worldPos, vec3(3.1, 1.7, 2.3)));
+        }
+        emissive = toLinear(albedo.rgb) * mask * fl * EMISSIVE_STRENGTH * (glowKind == 22 ? 1.0 : 0.8);
+    }
     if (glowKind == 20) {
         // Base de Bolso pronta (P36): só o violeta (200,150,255) do topo; a faixa lateral (190,140,250) não
         vec3 t = texture(gtexture, texcoord).rgb;
@@ -377,6 +405,12 @@ void main() {
         coverage = albedo.a;
     }
     vec2 lmOut = lmcoord;
+    #ifdef PROGRAM_ENTITIES_TRANSLUCENT
+    // gigante da Super Lua (P42): o mod desenha o corpo translúcido com luz cheia (0xF000F0) a centenas de
+    // blocos. Com a luz de bloco 15 ele viraria um vulto alaranjado de tocha; longe assim, nenhuma luz de
+    // bloco chega: fica só a luz da noite e ele continua silhueta escura.
+    if (lmcoord.x > 0.97 && lmcoord.y > 0.97 && length(vViewPos) > 96.0) lmOut.x = 0.0;
+    #endif
     if (glowKind == 7 && lmcoord.x > 0.95 && lmcoord.y > 0.95) {
         // Fungos com fogo-fátuo (armilária, panelo, flor-de-coco; P13 a P15 do mod): os pontinhos vêm
         // numa camada à parte, que o mod desenha emissiva (luz de bloco e de céu no máximo). O bloco tem

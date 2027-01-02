@@ -86,6 +86,13 @@ vec3 getBiomeSky(vec3 viewDir) {
     }
     #endif
     vec3 vanilla = getSkyColor(viewDir);
+    // Super Lua (P39): halo vermelho fraco em volta da lua (o mod já avermelha a cor do céu da noite, que
+    // chega aqui pelo skyColor). Entra também na névoa, que tende à cor do céu.
+    if (superMoon > 0.0) {
+        float md = max(dot(viewToWorldDir(viewDir), viewToWorldDir(-sunPosition)), 0.0);
+        vanilla += toLinear(SUPER_MOON_TINT) * (pow(md, 6.0) * 0.010 + pow(md, 40.0) * 0.025) * superMoon
+                 * (1.0 - overcastAmount());
+    }
     #ifndef BIOME_SKY
     return vanilla;
     #else
